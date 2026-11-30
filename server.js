@@ -3131,7 +3131,7 @@ async function getServerOHLCBars(assetKey, liveSpotPrice) {
         if (rawBars.length > 50) {
           // Spot-normalize futures/yahoo basis so EMA levels & swing prices match exact TVC spot
           const lastFutClose = rawBars[rawBars.length - 1].close;
-          const maxBasis = key === 'btc' ? 1200 : (key === 'xag' ? 5 : 120);
+          const maxBasis = key === 'btc' ? 6000 : (key === 'xag' ? 25 : 500);
           const basisOffset = (spot > 0 && Math.abs(spot - lastFutClose) < maxBasis) ? (spot - lastFutClose) : 0;
           const dec = key === 'xag' ? 3 : 2;
           // Deduplicate same 5m timestamps keeping latest
@@ -4410,20 +4410,11 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ status: 'ALREADY_EXISTS', id }));
     }
 
-    // Bảo vệ Single Source of Truth: Cho phép Re-entry nếu lệnh trước đã bảo toàn rủi ro (đã cán TP1 hoặc dời SL hòa vốn)
+    // Bảo vệ Single Source of Truth tuyệt đối: Chặn toàn bộ lệnh tự động từ client browser
+    // Tất cả tín hiệu chính thức 100% được sinh ra từ Server Engine trung tâm để ngăn chặn spam lặp lại
     if (!isManualTest) {
-      const active = serverActiveTrades[assetKey];
-      if (active && !active.hitTp1 && !active.trailedToBreakeven) {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        return res.end(JSON.stringify({ status: 'SKIPPED_ACTIVE_TRADE', existingId: active.id }));
-      }
-      const cooldownMs = (active && (active.hitTp1 || active.trailedToBreakeven)) 
-        ? 20 * 60 * 1000 
-        : (assetKey === 'btc' ? 45 * 60 * 1000 : 35 * 60 * 1000);
-      if (Date.now() - (lastSignalTimes[assetKey] || 0) < cooldownMs) {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        return res.end(JSON.stringify({ status: 'SKIPPED_COOLDOWN' }));
-      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ status: 'SKIPPED_SERVER_ENGINE_ONLY', message: 'Tín hiệu chỉ được phát từ Server Engine trung tâm.' }));
     }
 
     // Cấp ID chuẩn duy nhất từ server

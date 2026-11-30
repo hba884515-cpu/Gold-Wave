@@ -1642,7 +1642,12 @@ class SignalEngine {
           });
           const highestCandle = candlesStrictlyAfter.length > 0 ? Math.max(...candlesStrictlyAfter.map(b => b.high || b.close)) : lastBar.close;
           const lowestCandle = candlesStrictlyAfter.length > 0 ? Math.min(...candlesStrictlyAfter.map(b => b.low || b.close)) : lastBar.close;
-          this.updateOpenOrders(lastBar.close, asset, highestCandle, lowestCandle);
+          const currentLiveSpot = (typeof window !== 'undefined' && window.marketDataStore && typeof window.marketDataStore.getPrice === 'function')
+            ? window.marketDataStore.getPrice(asset)
+            : (lastBar ? lastBar.close : null);
+          if (currentLiveSpot && currentLiveSpot > 0) {
+            this.updateOpenOrders(currentLiveSpot, asset, highestCandle, lowestCandle);
+          }
         }
       }
 
@@ -1789,23 +1794,8 @@ class SignalEngine {
       }
     }
 
-    // Gửi Web Push trực tiếp về máy chủ tập trung (đồng bộ tức thì cả PC và điện thoại)
-    try {
-      if (typeof fetch === 'function') {
-        fetch('/api/signals/broadcast', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newSignal)
-        }).then(r => r.json()).then(data => {
-          if (data && data.signal && data.signal.id && data.signal.id !== newSignal.id) {
-            newSignal.id = data.signal.id;
-            this.saveHistory();
-            this.triggerSignalUpdate();
-          }
-        }).catch(() => {});
-      }
-    } catch(e) {}
-
+    // Máy chủ trung tâm (Server Engine) tự động phát và đồng bộ qua SSE 24/7
+    // Client chỉ giữ vai trò hiển thị và phát âm thanh, không tự ý đẩy duplicate lên server
     this.triggerNewSignal(newSignal);
   }
 
