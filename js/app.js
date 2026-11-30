@@ -3,6 +3,15 @@
  * Vẽ trực tiếp toàn bộ các đường EMA20 (Aqua), EMA50 (Đỏ) và nhãn tín hiệu Pine Script v5 lên biểu đồ.
  */
 
+// 🛡️ Đánh dấu thời điểm mở app (Cold-Start Silencer: Không popup trong 45s đầu)
+window._appBootTime = Date.now();
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    const c = document.getElementById('toast-container');
+    if (c) c.innerHTML = '';
+  });
+}
+
 let tvWidgetInstance = null;
 
 // Chuyển đổi khung thời gian
@@ -1902,8 +1911,22 @@ class GoldTradingApp {
   }
 
   showPineToastAlert(signal) {
+    // 🛡️ 1. CHẶN BẢO VỆ TUYỆT ĐỐI: Không bao giờ bắn popup trong 45 giây đầu tiên khi vừa mở app (Cold-Start Silencer)
+    if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) return;
+
+    // 🛡️ 2. CHẶN NẾU NGƯỜI DÙNG ĐÃ TẮT POPUP THÔNG BÁO NỔI:
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('gw_disable_toast_popups') === 'true') return;
+
+    // 🛡️ 3. CHỈ CHO PHÉP HIỂN THỊ NẾU TÍN HIỆU THẬT SỰ PHÁT SINH TRONG VÒNG 5 PHÚT GẦN ĐÂY (Realtime Only):
+    const nowSec = Math.floor(Date.now() / 1000);
+    const sigTs = signal.timestamp || 0;
+    if (sigTs > 0 && (nowSec - sigTs > 300)) return;
+
     const container = document.getElementById('toast-container');
     if (!container) return;
+
+    // 🛡️ 4. GIỚI HẠN TỐI ĐA 1 TOAST HIỂN THỊ CÙNG LÚC (Xóa sạch toast cũ, không chồng chéo):
+    container.innerHTML = '';
 
     const isBuy = signal.type === 'BUY';
     const toast = document.createElement('div');
@@ -1932,11 +1955,12 @@ class GoldTradingApp {
           <span class="bg-slate-800 p-1 rounded text-emerald-400 font-bold border border-emerald-500/30">TP2: $${signal.tp2.toFixed(1)} (+20)</span>
           <span class="bg-slate-800 p-1 rounded text-emerald-400 font-bold border border-emerald-500/30">TP3: $${signal.tp3.toFixed(1)} (+30)</span>
         </div>
-        <p class="text-[10px] text-slate-400 mt-1.5 bg-slate-800/80 p-1.5 rounded border border-slate-700/50">
-          💡 <strong>Setup:</strong> ${signal.reason}
-        </p>
+        <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-800">
+          <span class="text-[10px] text-slate-400">Tín hiệu realtime</span>
+          <button onclick="localStorage.setItem('gw_disable_toast_popups', 'true'); const c = document.getElementById('toast-container'); if(c) c.innerHTML=''; if (typeof showToast==='function') showToast('Đã tắt thông báo popup nổi.', 'info');" class="text-[10px] text-slate-500 hover:text-amber-400 underline cursor-pointer">Tắt popup nổi</button>
+        </div>
       </div>
-      <button class="text-slate-400 hover:text-white text-base dismiss-btn font-bold leading-none">&times;</button>
+      <button class="text-slate-400 hover:text-white text-base dismiss-btn font-bold leading-none cursor-pointer">&times;</button>
     `;
 
     toast.querySelector('.dismiss-btn').onclick = () => {
@@ -1946,12 +1970,26 @@ class GoldTradingApp {
     };
 
     container.appendChild(toast);
-    setTimeout(() => { if (toast.parentElement) toast.remove(); }, 9000);
+    setTimeout(() => { if (toast.parentElement) toast.remove(); }, 8000);
   }
 
   showTpSlToastAlert(signal, statusType, triggerPrice) {
+    // 🛡️ 1. CHẶN BẢO VỆ TUYỆT ĐỐI: Không bao giờ bắn popup trong 45 giây đầu tiên khi vừa mở app (Cold-Start Silencer)
+    if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) return;
+
+    // 🛡️ 2. CHẶN NẾU NGƯỜI DÙNG ĐÃ TẮT POPUP THÔNG BÁO NỔI:
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('gw_disable_toast_popups') === 'true') return;
+
+    // 🛡️ 3. CHỈ CHO PHÉP HIỂN THỊ NẾU TÍN HIỆU THẬT SỰ PHÁT SINH TRONG VÒNG 5 PHÚT GẦN ĐÂY (Realtime Only):
+    const nowSec = Math.floor(Date.now() / 1000);
+    const sigTs = signal.timestamp || 0;
+    if (sigTs > 0 && (nowSec - sigTs > 300)) return;
+
     const container = document.getElementById('toast-container');
     if (!container) return;
+
+    // 🛡️ 4. GIỚI HẠN TỐI ĐA 1 TOAST HIỂN THỊ CÙNG LÚC (Xóa sạch toast cũ, không chồng chéo):
+    container.innerHTML = '';
 
     const isWin = (statusType || '').startsWith('TP');
     const isTp3 = statusType === 'TP3';
@@ -2011,6 +2049,10 @@ class GoldTradingApp {
           <p class="text-[10px] text-slate-300 mt-2 p-1.5 rounded bg-slate-950/80 border border-slate-800">
             ${actionAdvice}
           </p>
+          <div class="flex items-center justify-between mt-2 pt-1 border-t border-slate-800/80">
+            <span class="text-[9px] text-slate-500">Khớp thời gian thực</span>
+            <button onclick="localStorage.setItem('gw_disable_toast_popups', 'true'); const c = document.getElementById('toast-container'); if(c) c.innerHTML=''; if (typeof showToast==='function') showToast('Đã tắt thông báo popup nổi.', 'info');" class="text-[9px] text-slate-500 hover:text-amber-400 underline cursor-pointer">Tắt popup nổi</button>
+          </div>
         </div>
         <button class="text-slate-400 hover:text-white text-base dismiss-btn font-bold leading-none cursor-pointer">&times;</button>
       </div>
@@ -2023,7 +2065,7 @@ class GoldTradingApp {
     };
 
     container.appendChild(toast);
-    setTimeout(() => { if (toast.parentElement) toast.remove(); }, 10000);
+    setTimeout(() => { if (toast.parentElement) toast.remove(); }, 8000);
   }
 
   setHistoryAssetFilter(assetKey) {

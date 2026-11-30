@@ -8,7 +8,7 @@
 
 class SignalEngine {
   constructor() {
-    this.STORAGE_KEY = 'gold_trading_ma_wave_multi_asset_v42';
+    this.STORAGE_KEY = 'gold_trading_ma_wave_multi_asset_v40';
     this.signals = this.loadHistory();
     this.callbacks = {
       onNewSignal: [],
@@ -76,8 +76,8 @@ class SignalEngine {
 
   loadHistory() {
     try {
-      // Clear old v1 - v41 caches automatically to eradicate duplicate signals
-      for (let i = 1; i <= 41; i++) {
+      // Clear old v1 - v39 caches automatically
+      for (let i = 1; i <= 39; i++) {
         localStorage.removeItem(`gold_trading_ma_wave_multi_asset_v${i}`);
         localStorage.removeItem(`gold_trading_ma_wave_pinescript_v${i}`);
       }
@@ -1540,18 +1540,53 @@ class SignalEngine {
   }
 
   triggerNewSignal(signal) {
+    // 🛡️ CHẶN TOÀN BỘ POPUP KHI VỪA MỞ APP (Cold-Start Silencer):
+    if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) {
+      this.triggerSignalUpdate();
+      this.triggerMetricsUpdate();
+      return;
+    }
     this.callbacks.onNewSignal.forEach(fn => fn(signal));
     this.triggerSignalUpdate();
     this.triggerMetricsUpdate();
   }
 
   triggerOrderStatusAlert(signal, statusType, triggerPrice) {
+    // 🛡️ CHẶN BẢO VỆ TUYỆT ĐỐI: Không phát toast popup trong 45s đầu tiên khi mở app
+    if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) {
+      return;
+    }
+    // 🛡️ Chặn không bắn toast cho các lệnh cũ quá 10 phút (tránh spam lệnh cũ)
+    if (signal && signal.timestamp && (Math.floor(Date.now() / 1000) - signal.timestamp > 600)) {
+      return;
+    }
+    // 🛡️ Chặn nếu người dùng đã tắt toast popup
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('gw_disable_toast_popups') === 'true') {
+      return;
+    }
     if (this.callbacks.onOrderStatusAlert) {
       this.callbacks.onOrderStatusAlert.forEach(fn => {
         try { fn(signal, statusType, triggerPrice); } catch (e) {}
       });
     }
-    // Client browser là viewer hiển thị, toàn bộ vòng đời lệnh được Server Engine tập trung quản lý 24/7 và gửi qua SSE
+    try {
+      if (typeof fetch === 'function') {
+        fetch('/api/signals/broadcast-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: signal.id,
+            type: signal.type,
+            pair: signal.pair,
+            statusType,
+            triggerPrice,
+            sl: signal.sl,
+            pnlPips: signal.pnlPips,
+            pnlUsd: signal.pnlUsd
+          })
+        }).catch(() => {});
+      }
+    } catch(e) {}
   }
 
   triggerSignalUpdate() {
@@ -1653,10 +1688,11 @@ class SignalEngine {
         const openTrades = (this.signals || []).filter(s => s && s.asset === asset && s.status && s.status.includes('ĐANG CHẠY'));
         const unhedgedTrade = openTrades.find(s => !s.hitTp1 && !s.trailedToBreakeven);
 
-        // Tín hiệu thực tế được phát và quản lý tập trung 24/7 bởi Server Engine
-        // Client trình duyệt tuyệt đối KHÔNG tự ý emit signal để loại bỏ hoàn toàn trùng lặp lệnh
+        // Chỉ chặn nếu đang có 1 lệnh CHƯA AN TOÀN (chưa kéo SL hòa vốn), hoặc đã đủ 2 lệnh đang gồng
         if (!unhedgedTrade && openTrades.length < 2) {
+          const type = (ema50State && ema50State.direction) ? ema50State.direction : (snap.buySignal ? 'BUY' : 'SELL');
           this.lastEmittedSignals[asset] = nowMs;
+          this.emitPineSignal(type, lastBar.close, lastBar, false, asset, ema50State);
         }
       }
     }
@@ -2070,12 +2106,9 @@ class SignalEngine {
       if (data && data.status === 'SUCCESS' && Array.isArray(data.signals) && data.signals.length >= 100) {
         const serverCount = data.signals.length;
         const clientCount = Array.isArray(this.signals) ? this.signals.length : 0;
-        const topServer = data.signals[0];
-        const topClient = (this.signals && this.signals[0]);
-        const needsSync = (clientCount !== serverCount) || 
-                          (!topClient || !topServer || topClient.id !== topServer.id || topClient.status !== topServer.status);
 
-        if (needsSync) {
+        // BẮT BUỘC ĐỒNG BỘ 100% NẾU SỐ LỆNH CHƯA TRÙNG KHỚP VỚI MÁY CHỦ (VÍ DỤ MÁY KHÁCH 1654, 1645):
+        if (clientCount !== serverCount) {
           console.log(`[SignalEngine] Đồng bộ tuyệt đối: Máy khách (${clientCount}) -> Máy chủ (${serverCount})`);
           const existingIds = new Set((this.signals || []).map(s => s && String(s.id)));
           const brandNewSignals = data.signals.filter(s => s && s.id && !existingIds.has(String(s.id)));
@@ -2101,10 +2134,18 @@ class SignalEngine {
 
           // CẢNH BÁO TỨC THÌ NẾU CÓ TÍN HIỆU MỚI (chống trôi lệnh khi mở lại điện thoại / mạng ngắt kết nối):
           if (brandNewSignals.length > 0 && clientCount > 0) {
+            // 🛡️ CHẶN TOÀN BỘ POPUP / ÂM THANH KHI VỪA MỞ APP (45s đầu tiên):
+            if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) {
+              // Yên lặng đồng bộ dữ liệu vào bảng mà không bắn popup hay phát âm thanh
+              return;
+            }
+            if (typeof localStorage !== 'undefined' && localStorage.getItem('gw_disable_toast_popups') === 'true') {
+              return;
+            }
             const topNew = brandNewSignals[0];
             const isBuy = topNew.type === 'BUY';
             const sigTs = topNew.timestamp ? (topNew.timestamp * 1000) : Date.now();
-            const isRecent = (Date.now() - sigTs) < 15 * 60 * 1000;
+            const isRecent = (Date.now() - sigTs) < 10 * 60 * 1000;
             if (isRecent) {
               try {
                 if (window.soundAlerts) {
