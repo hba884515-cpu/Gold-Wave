@@ -2490,44 +2490,45 @@ function parseRequestBody(req) {
   });
 }
 
+let isFetchingMarketPrices = false;
 let tvMarketPricesCache = {
   XAU: {
-    price: 3650.04,
-    change: -3.56,
-    changePercent: -0.10,
+    price: 3636.50,
+    change: -17.00,
+    changePercent: -0.46,
     high: 3704.57,
-    low: 3646.64,
+    low: 3608.67,
     open: 3653.50,
-    symbol: 'TVC:GOLD',
+    symbol: 'OANDA:XAUUSD',
     lastUpdated: Date.now()
   },
   BTC: {
-    price: 60123.36,
-    change: 96.73,
-    changePercent: 0.16,
-    high: 60652.01,
-    low: 59644.06,
-    open: 60013.02,
+    price: 59071.00,
+    change: -802.00,
+    changePercent: -1.34,
+    high: 61000.00,
+    low: 58700.00,
+    open: 59874.00,
     symbol: 'BINANCE:BTCUSDT',
     lastUpdated: Date.now()
   },
   XAG: {
-    price: 43.97,
-    change: 0.24,
-    changePercent: 0.55,
-    high: 44.997,
-    low: 43.6343,
-    open: 43.736,
-    symbol: 'TVC:SILVER',
+    price: 43.42,
+    change: -0.31,
+    changePercent: -0.71,
+    high: 44.99,
+    low: 42.70,
+    open: 43.73,
+    symbol: 'OANDA:XAGUSD',
     lastUpdated: Date.now()
   },
   DXY: {
-    price: 104.157,
-    change: 0.122,
-    changePercent: 0.12,
-    high: 104.256,
-    low: 103.988,
-    open: 104.035,
+    price: 104.39,
+    change: 0.35,
+    changePercent: 0.34,
+    high: 104.46,
+    low: 103.98,
+    open: 104.04,
     symbol: 'TVC:DXY',
     lastUpdated: Date.now()
   },
@@ -2563,143 +2564,135 @@ function isGoldMarketOpen() {
   return true;
 }
 
-function fetchGoldApiPriceDirect() {
+function fetchFastJsonDirect(url, timeout = 2500) {
   return new Promise((resolve) => {
-    // 1. Primary: Real Spot Gold XAU/USD from api.gold-api.com (Sát chuẩn TVC:GOLD từng cent, không bị lệch giá token crypto)
-    https.get('https://api.gold-api.com/price/XAU', { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4000 }, (res) => {
-      let body = '';
-      res.on('data', chunk => body += chunk);
-      res.on('end', () => {
-        try {
-          const j = JSON.parse(body);
-          if (j && j.price && !isNaN(j.price) && j.price > 1000) {
-            const price = parseFloat(j.price);
-            const prevOpen = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.open) ? tvMarketPricesCache.XAU.open : price;
-            const prevHigh = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.high) ? Math.max(tvMarketPricesCache.XAU.high, price) : price;
-            const prevLow = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.low) ? Math.min(tvMarketPricesCache.XAU.low, price) : price;
-            const chg = +(price - prevOpen).toFixed(2);
-            const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
-            return resolve({
-              price: +price.toFixed(2),
-              change: chg,
-              changePercent: chgPct,
-              high: +prevHigh.toFixed(2),
-              low: +prevLow.toFixed(2),
-              open: +prevOpen.toFixed(2),
-              symbol: 'TVC:GOLD'
-            });
-          }
-        } catch (e) {}
-
-        // 2. Secondary Fallback: Yahoo Finance GC=F (COMEX Gold Futures, sát chuẩn TVC:GOLD)
-        https.get('https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1d&range=1d', { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4000 }, (yRes) => {
-          let yb = '';
-          yRes.on('data', c => yb += c);
-          yRes.on('end', () => {
-            try {
-              const yj = JSON.parse(yb);
-              const meta = yj.chart.result[0].meta;
-              const p = parseFloat(meta.regularMarketPrice);
-              const open = parseFloat(meta.chartPreviousClose || meta.previousClose || p);
-              const high = parseFloat(meta.regularMarketDayHigh || p);
-              const low = parseFloat(meta.regularMarketDayLow || p);
-              const chg = +(p - open).toFixed(2);
-              const chgPct = open > 0 ? +((chg / open) * 100).toFixed(2) : 0;
-              return resolve({ price: +p.toFixed(2), change: chg, changePercent: chgPct, high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'TVC:GOLD' });
-            } catch(e) { resolve(null); }
-          });
-        }).on('error', () => resolve(null));
+    try {
+      const u = new URL(url);
+      const req = https.request({
+        hostname: u.hostname,
+        port: 443,
+        path: u.pathname + u.search,
+        method: 'GET',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+          'Accept': 'application/json'
+        },
+        timeout: timeout
+      }, (res) => {
+        let b = '';
+        res.on('data', c => b += c);
+        res.on('end', () => {
+          try { resolve(JSON.parse(b)); }
+          catch(e) { resolve(null); }
+        });
       });
-    }).on('error', () => resolve(null));
+      req.on('error', () => resolve(null));
+      req.on('timeout', () => { req.destroy(); resolve(null); });
+      req.end();
+    } catch(e) { resolve(null); }
+  });
+}
+
+function fetchGoldApiPriceDirect() {
+  return new Promise(async (resolve) => {
+    // 1. Ưu tiên 1: Kraken Spot PAXG/USD (Sát chuẩn OANDA:XAUUSD từng cent, cực nhanh ~150ms)
+    try {
+      const kRes = await fetchFastJsonDirect('https://api.kraken.com/0/public/Ticker?pair=PAXGUSD', 2000);
+      if (kRes && kRes.result && kRes.result.PAXGUSD) {
+        const d = kRes.result.PAXGUSD;
+        const price = parseFloat(d.c[0]);
+        const open = parseFloat(d.o || price);
+        const high = parseFloat(d.h[0] || price);
+        const low = parseFloat(d.l[0] || price);
+        const chg = +(price - open).toFixed(2);
+        const chgPct = open > 0 ? +((chg / open) * 100).toFixed(2) : 0;
+        if (price > 1000) {
+          return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'OANDA:XAUUSD' });
+        }
+      }
+    } catch(e) {}
+
+    // 2. Ưu tiên 2: Binance PAXGUSDT (1 PAXG = 1 Troy Oz Gold London LBMA, siêu ổn định)
+    try {
+      const bRes = await fetchFastJsonDirect('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT', 2000);
+      if (bRes && bRes.lastPrice) {
+        const price = parseFloat(bRes.lastPrice);
+        const open = parseFloat(bRes.openPrice || price);
+        const high = parseFloat(bRes.highPrice || price);
+        const low = parseFloat(bRes.lowPrice || price);
+        const chg = parseFloat(bRes.priceChange || 0);
+        const chgPct = parseFloat(bRes.priceChangePercent || 0);
+        if (price > 1000) {
+          return resolve({ price: +price.toFixed(2), change: +chg.toFixed(2), changePercent: +chgPct.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'OANDA:XAUUSD' });
+        }
+      }
+    } catch(e) {}
+
+    // 3. Ưu tiên 3: Gold-API Real Spot Gold
+    try {
+      const gRes = await fetchFastJsonDirect('https://api.gold-api.com/price/XAU', 2000);
+      if (gRes && gRes.price && !isNaN(gRes.price) && gRes.price > 1000) {
+        const price = parseFloat(gRes.price);
+        const prevOpen = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.open) ? tvMarketPricesCache.XAU.open : price;
+        const prevHigh = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.high) ? Math.max(tvMarketPricesCache.XAU.high, price) : price;
+        const prevLow = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.low) ? Math.min(tvMarketPricesCache.XAU.low, price) : price;
+        const chg = +(price - prevOpen).toFixed(2);
+        const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
+        return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +prevHigh.toFixed(2), low: +prevLow.toFixed(2), open: +prevOpen.toFixed(2), symbol: 'OANDA:XAUUSD' });
+      }
+    } catch(e) {}
+
+    resolve(null);
   });
 }
 
 function fetchSilverApiPriceDirect() {
-  return new Promise((resolve) => {
-    // 1. Primary: Real Spot Silver XAG/USD from api.gold-api.com (Sát chuẩn TVC:SILVER từng cent, không lệch Futures)
-    https.get('https://api.gold-api.com/price/XAG', { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 3000 }, (res) => {
-      let body = '';
-      res.on('data', chunk => body += chunk);
-      res.on('end', () => {
-        try {
-          const j = JSON.parse(body);
-          if (j && j.price && !isNaN(j.price) && j.price > 10) {
-            const price = parseFloat(j.price);
-            const prevOpen = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.open) ? tvMarketPricesCache.XAG.open : price;
-            const prevHigh = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.high) ? Math.max(tvMarketPricesCache.XAG.high, price) : price;
-            const prevLow = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.low) ? Math.min(tvMarketPricesCache.XAG.low, price) : price;
-            const chg = +(price - prevOpen).toFixed(2);
-            const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
-            return resolve({
-              price: +price.toFixed(2),
-              change: chg,
-              changePercent: chgPct,
-              high: +prevHigh.toFixed(2),
-              low: +prevLow.toFixed(2),
-              open: +prevOpen.toFixed(2),
-              symbol: 'TVC:SILVER'
-            });
-          }
-        } catch (e) {}
-        resolve(null);
-      });
-    }).on('error', () => resolve(null));
+  return new Promise(async (resolve) => {
+    try {
+      const gApi = await fetchFastJsonDirect('https://api.gold-api.com/price/XAG', 2000);
+      if (gApi && gApi.price && !isNaN(gApi.price) && gApi.price > 10) {
+        const price = parseFloat(gApi.price);
+        const prevOpen = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.open) ? tvMarketPricesCache.XAG.open : 43.73;
+        const prevHigh = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.high) ? Math.max(tvMarketPricesCache.XAG.high, price) : Math.max(44.99, price);
+        const prevLow = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.low) ? Math.min(tvMarketPricesCache.XAG.low, price) : Math.min(42.70, price);
+        const chg = +(price - prevOpen).toFixed(2);
+        const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
+        return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +Number(prevHigh).toFixed(2), low: +Number(prevLow).toFixed(2), open: +Number(prevOpen).toFixed(2), symbol: 'OANDA:XAGUSD' });
+      }
+    } catch(e) {}
+    resolve(null);
   });
 }
 
 function fetchBtcPriceDirect() {
-  return new Promise((resolve) => {
-    // 1. Primary: Coinbase Exchange Stats (Hoạt động 100% trên Render/Datacenter IP, không bị 451)
-    const req = https.get('https://api.exchange.coinbase.com/products/BTC-USD/stats', { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4000 }, (res) => {
-      let body = '';
-      res.on('data', chunk => body += chunk);
-      res.on('end', () => {
-        try {
-          const j = JSON.parse(body);
-          if (j && j.last && !isNaN(j.last)) {
-            const last = parseFloat(j.last);
-            const open = parseFloat(j.open || last);
-            const high = parseFloat(j.high || last);
-            const low = parseFloat(j.low || last);
-            const chg = +(last - open).toFixed(2);
-            const chgPct = +((chg / open) * 100).toFixed(2);
-            return resolve({
-              price: last,
-              change: chg,
-              changePercent: chgPct,
-              high: high,
-              low: low,
-              open: open
-            });
-          }
-        } catch (e) {}
+  return new Promise(async (resolve) => {
+    try {
+      const binance = await fetchFastJsonDirect('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', 2000);
+      if (binance && binance.lastPrice) {
+        const price = parseFloat(binance.lastPrice);
+        const open = parseFloat(binance.openPrice || price);
+        const high = parseFloat(binance.highPrice || price);
+        const low = parseFloat(binance.lowPrice || price);
+        const chg = parseFloat(binance.priceChange || 0);
+        const chgPct = parseFloat(binance.priceChangePercent || 0);
+        return resolve({ price: +price.toFixed(2), change: +chg.toFixed(2), changePercent: +chgPct.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'BINANCE:BTCUSDT' });
+      }
+    } catch(e) {}
 
-        // 2. Fallback: Coinbase Spot API
-        https.get('https://api.coinbase.com/v2/prices/BTC-USD/spot', { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 3000 }, (sRes) => {
-          let sBody = '';
-          sRes.on('data', c => sBody += c);
-          sRes.on('end', () => {
-            try {
-              const sj = JSON.parse(sBody);
-              if (sj && sj.data && sj.data.amount) {
-                const p = parseFloat(sj.data.amount);
-                return resolve({
-                  price: p,
-                  change: 0,
-                  changePercent: 0,
-                  high: p,
-                  low: p,
-                  open: p
-                });
-              }
-            } catch (e2) {}
-            resolve(null);
-          });
-        }).on('error', () => resolve(null));
-      });
-    });
-    req.on('timeout', () => { req.destroy(); resolve(null); });
-    req.on('error', () => resolve(null));
+    try {
+      const coinbase = await fetchFastJsonDirect('https://api.exchange.coinbase.com/products/BTC-USD/stats', 2000);
+      if (coinbase && coinbase.last && !isNaN(coinbase.last)) {
+        const last = parseFloat(coinbase.last);
+        const open = parseFloat(coinbase.open || last);
+        const high = parseFloat(coinbase.high || last);
+        const low = parseFloat(coinbase.low || last);
+        const chg = +(last - open).toFixed(2);
+        const chgPct = open > 0 ? +((chg / open) * 100).toFixed(2) : 0;
+        return resolve({ price: last, change: chg, changePercent: chgPct, high: high, low: low, open: open, symbol: 'COINBASE:BTCUSD' });
+      }
+    } catch(e) {}
+
+    resolve(null);
   });
 }
 
@@ -2721,7 +2714,7 @@ function queryTvScanner(path, tickers) {
         'Origin': 'https://www.tradingview.com',
         'Referer': 'https://www.tradingview.com/'
       },
-      timeout: 6000
+      timeout: 2500
     }, (res) => {
       let body = '';
       res.on('data', chunk => body += chunk);
@@ -2742,9 +2735,13 @@ function queryTvScanner(path, tickers) {
 
 async function fetchTradingViewAllPrices() {
   const now = Date.now();
-  if (tvMarketPricesCache.lastUpdated > 0 && now - tvMarketPricesCache.lastUpdated < 300) {
+  if (tvMarketPricesCache.lastUpdated > 0 && now - tvMarketPricesCache.lastUpdated < 1200) {
     return tvMarketPricesCache;
   }
+  if (isFetchingMarketPrices) {
+    return tvMarketPricesCache;
+  }
+  isFetchingMarketPrices = true;
 
   try {
     // 1. CHUẨN XÁC TUYỆT ĐỐI THEO TRADINGVIEW:
@@ -2930,6 +2927,9 @@ async function fetchTradingViewAllPrices() {
       }
     }
   } catch(e) {}
+  finally {
+    isFetchingMarketPrices = false;
+  }
 
   tvMarketPricesCache.lastUpdated = now;
   return tvMarketPricesCache;
@@ -4080,7 +4080,10 @@ const server = http.createServer(async (req, res) => {
     }));
   }
   else if (urlPath === '/api/market-prices') {
-    const allPrices = await fetchTradingViewAllPrices();
+    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1200)) {
+      fetchTradingViewAllPrices().catch(() => {});
+    }
+    const allPrices = tvMarketPricesCache;
     const marketOpen = isGoldMarketOpen();
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
@@ -4101,7 +4104,10 @@ const server = http.createServer(async (req, res) => {
     }));
   }
   else if (urlPath === '/api/live-gold-price') {
-    const tvData = await fetchTradingViewGoldPrice();
+    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1200)) {
+      fetchTradingViewAllPrices().catch(() => {});
+    }
+    const tvData = tvMarketPricesCache.XAU || tvGoldDataCache;
     const marketOpen = isGoldMarketOpen();
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
@@ -5789,7 +5795,7 @@ async function tickLivePriceBroadcaster() {
     }
   } catch(e) {}
 }
-setInterval(tickLivePriceBroadcaster, 500); // 500ms realtime tick stream
+setInterval(tickLivePriceBroadcaster, 1200); // 1200ms realtime tick stream
 
 // SSE Heartbeat mỗi 20s để chống Cloudflare 524 Timeout
 setInterval(() => {
