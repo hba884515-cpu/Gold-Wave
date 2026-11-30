@@ -8,7 +8,7 @@
 
 class SignalEngine {
   constructor() {
-    this.STORAGE_KEY = 'gold_trading_ma_wave_multi_asset_v40';
+    this.STORAGE_KEY = 'gold_trading_ma_wave_multi_asset_v42';
     this.signals = this.loadHistory();
     this.callbacks = {
       onNewSignal: [],
@@ -76,8 +76,8 @@ class SignalEngine {
 
   loadHistory() {
     try {
-      // Clear old v1 - v39 caches automatically
-      for (let i = 1; i <= 39; i++) {
+      // Clear old v1 - v41 caches automatically to eradicate duplicate signals
+      for (let i = 1; i <= 41; i++) {
         localStorage.removeItem(`gold_trading_ma_wave_multi_asset_v${i}`);
         localStorage.removeItem(`gold_trading_ma_wave_pinescript_v${i}`);
       }
@@ -1551,24 +1551,7 @@ class SignalEngine {
         try { fn(signal, statusType, triggerPrice); } catch (e) {}
       });
     }
-    try {
-      if (typeof fetch === 'function') {
-        fetch('/api/signals/broadcast-status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: signal.id,
-            type: signal.type,
-            pair: signal.pair,
-            statusType,
-            triggerPrice,
-            sl: signal.sl,
-            pnlPips: signal.pnlPips,
-            pnlUsd: signal.pnlUsd
-          })
-        }).catch(() => {});
-      }
-    } catch(e) {}
+    // Client browser là viewer hiển thị, toàn bộ vòng đời lệnh được Server Engine tập trung quản lý 24/7 và gửi qua SSE
   }
 
   triggerSignalUpdate() {
@@ -1670,11 +1653,10 @@ class SignalEngine {
         const openTrades = (this.signals || []).filter(s => s && s.asset === asset && s.status && s.status.includes('ĐANG CHẠY'));
         const unhedgedTrade = openTrades.find(s => !s.hitTp1 && !s.trailedToBreakeven);
 
-        // Chỉ chặn nếu đang có 1 lệnh CHƯA AN TOÀN (chưa kéo SL hòa vốn), hoặc đã đủ 2 lệnh đang gồng
+        // Tín hiệu thực tế được phát và quản lý tập trung 24/7 bởi Server Engine
+        // Client trình duyệt tuyệt đối KHÔNG tự ý emit signal để loại bỏ hoàn toàn trùng lặp lệnh
         if (!unhedgedTrade && openTrades.length < 2) {
-          const type = (ema50State && ema50State.direction) ? ema50State.direction : (snap.buySignal ? 'BUY' : 'SELL');
           this.lastEmittedSignals[asset] = nowMs;
-          this.emitPineSignal(type, lastBar.close, lastBar, false, asset, ema50State);
         }
       }
     }
@@ -2088,9 +2070,12 @@ class SignalEngine {
       if (data && data.status === 'SUCCESS' && Array.isArray(data.signals) && data.signals.length >= 100) {
         const serverCount = data.signals.length;
         const clientCount = Array.isArray(this.signals) ? this.signals.length : 0;
+        const topServer = data.signals[0];
+        const topClient = (this.signals && this.signals[0]);
+        const needsSync = (clientCount !== serverCount) || 
+                          (!topClient || !topServer || topClient.id !== topServer.id || topClient.status !== topServer.status);
 
-        // BẮT BUỘC ĐỒNG BỘ 100% NẾU SỐ LỆNH CHƯA TRÙNG KHỚP VỚI MÁY CHỦ (VÍ DỤ MÁY KHÁCH 1654, 1645):
-        if (clientCount !== serverCount) {
+        if (needsSync) {
           console.log(`[SignalEngine] Đồng bộ tuyệt đối: Máy khách (${clientCount}) -> Máy chủ (${serverCount})`);
           const existingIds = new Set((this.signals || []).map(s => s && String(s.id)));
           const brandNewSignals = data.signals.filter(s => s && s.id && !existingIds.has(String(s.id)));

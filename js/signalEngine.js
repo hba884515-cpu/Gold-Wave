@@ -8,7 +8,7 @@
 
 class SignalEngine {
   constructor() {
-    this.STORAGE_KEY = 'gold_trading_ma_wave_multi_asset_v41';
+    this.STORAGE_KEY = 'gold_trading_ma_wave_multi_asset_v42';
     this.signals = this.loadHistory();
     this.callbacks = {
       onNewSignal: [],
@@ -76,8 +76,8 @@ class SignalEngine {
 
   loadHistory() {
     try {
-      // Clear old v1 - v40 caches automatically to eradicate duplicate signals
-      for (let i = 1; i <= 40; i++) {
+      // Clear old v1 - v41 caches automatically to eradicate duplicate signals
+      for (let i = 1; i <= 41; i++) {
         localStorage.removeItem(`gold_trading_ma_wave_multi_asset_v${i}`);
         localStorage.removeItem(`gold_trading_ma_wave_pinescript_v${i}`);
       }
@@ -1551,24 +1551,7 @@ class SignalEngine {
         try { fn(signal, statusType, triggerPrice); } catch (e) {}
       });
     }
-    try {
-      if (typeof fetch === 'function') {
-        fetch('/api/signals/broadcast-status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: signal.id,
-            type: signal.type,
-            pair: signal.pair,
-            statusType,
-            triggerPrice,
-            sl: signal.sl,
-            pnlPips: signal.pnlPips,
-            pnlUsd: signal.pnlUsd
-          })
-        }).catch(() => {});
-      }
-    } catch(e) {}
+    // Client browser là viewer hiển thị, toàn bộ vòng đời lệnh được Server Engine tập trung quản lý 24/7 và gửi qua SSE
   }
 
   triggerSignalUpdate() {

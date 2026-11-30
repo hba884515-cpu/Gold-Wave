@@ -4649,21 +4649,16 @@ const server = http.createServer(async (req, res) => {
         }
         saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
       }
-      // Đồng bộ serverActiveTrades nếu là kết thúc lệnh
-      if (isTp1SlSecured || isBreakeven || (!isWin && !isTrailed && !isTp1Ride) || statusType === 'TP3') {
-        ['xau', 'btc', 'xag'].forEach(ak => {
-          if (serverActiveTrades[ak] && serverActiveTrades[ak].id === id) {
-            serverActiveTrades[ak] = null;
-          }
-        });
-      } else if (isTp1Ride || isTrailed) {
-        ['xau', 'btc', 'xag'].forEach(ak => {
-          if (serverActiveTrades[ak] && serverActiveTrades[ak].id === id) {
-            if (isTp1Ride) serverActiveTrades[ak].hitTp1 = true;
-            serverActiveTrades[ak].trailedToBreakeven = true;
-            if (sl) serverActiveTrades[ak].sl = Number(sl);
-          }
-        });
+      // Server Engine nội bộ chịu trách nhiệm duy nhất quản lý serverActiveTrades qua evaluateServerSignal.
+      // Không cho phép client browser bên ngoài tự ý reset vị thế đang chạy của máy chủ.
+      if (body && body.isServerInternal) {
+        if (isTp1SlSecured || isBreakeven || (!isWin && !isTrailed && !isTp1Ride) || statusType === 'TP3') {
+          ['xau', 'btc', 'xag'].forEach(ak => {
+            if (serverActiveTrades[ak] && serverActiveTrades[ak].id === id) {
+              serverActiveTrades[ak] = null;
+            }
+          });
+        }
       }
     }
 
@@ -5104,7 +5099,10 @@ function startServerSignalEngine() {
     });
   }
 
+  let isEvaluatingServerSignal = false;
   const evaluateServerSignal = async () => {
+    if (isEvaluatingServerSignal) return; // 🛡️ MUTEX LOCK: Ngăn chặn tuyệt đối 2 tiến trình quét chạy song song gây sinh lệnh lặp
+    isEvaluatingServerSignal = true;
     try {
       if (!isTradingHoursActive()) return; // 🛑 Ban đêm (0h - 6h sáng): Không phát tín hiệu để người dùng nghỉ ngơi
 
@@ -5614,33 +5612,43 @@ function startServerSignalEngine() {
             serverActiveTrades[cfg.key] = null;
           }
         } else {
-          // Cơ chế Re-entry an toàn: CHỈ cho phép thêm 1 lệnh Re-entry khi lệnh trước ĐÃ THỰC SỰ CẮN TP1
-          const activeTradesForAsset = signalsDB.filter(s => s && s.asset === cfg.key && s.status && s.status.includes('ĐANG CHẠY') && (now - (s.timestamp * 1000 || 0) < 24 * 3600 * 1000));
-          const unhedgedTrade = activeTradesForAsset.find(s => !s.hitTp1);
-
-          if (unhedgedTrade || activeTradesForAsset.length >= 2 || (serverActiveTrades[cfg.key] && !serverActiveTrades[cfg.key].hitTp1)) {
-            continue; // Đang có lệnh chưa đạt TP1 hoặc đã đủ 2 lệnh đang chạy, đứng ngoài bảo vệ vốn
-          }
-
-          // Khóa vùng giá (Zone Lock): Nếu trong vòng 40 phút qua đã có 1 lệnh của tài sản này và khoảng cách giá hiện tại < 3.5 giá XAU (< 350 pts BTC, < 0.30 USD XAG), KHÔNG vào thêm lệnh để tránh bị bẫy Sideway nén biên
-          const recentTradeOfAsset = signalsDB.find(s => s && s.asset === cfg.key && (now - (s.timestamp * 1000 || 0) < 40 * 60 * 1000));
-          if (recentTradeOfAsset && recentTradeOfAsset.price) {
-            const minEntryDist = (cfg.key === 'btc') ? 350 : (cfg.key === 'xag' ? 0.30 : 3.5);
-            const distFromLastEntry = Math.abs(price - recentTradeOfAsset.price);
-            if (distFromLastEntry < minEntryDist) {
-              continue; // Quá gần điểm vào lệnh trước đó (< 3.5 giá trong 40 phút), đứng ngoài tránh bẫy chop sideway
+          // 🛡️ TẦNG 1: CHẶN LỆNH ĐANG CHẠY — Nếu tài sản đang có bất kỳ lệnh nào mở mà chưa đạt TP1, TUYỆT ĐỐI không mở thêm
+          const activeTradesForAsset = signalsDB.filter(s => s && s.asset === cfg.key && s.status && s.status.includes('ĐANG CHẠY'));
+          if (activeTradesForAsset.length > 0) {
+            const unhedgedTrade = activeTradesForAsset.find(s => !s.hitTp1);
+            if (unhedgedTrade || activeTradesForAsset.length >= 2 || (serverActiveTrades[cfg.key] && !serverActiveTrades[cfg.key].hitTp1)) {
+              continue; // Đang có lệnh chưa đạt TP1, đứng ngoài bảo vệ vốn
             }
           }
 
-          // 2. HỆ THỐNG GIAO DỊCH EMA20 – EMA50 TOÀN DIỆN (HYBRID SNIPER v9.2)
-          // Luôn cập nhật nến OHLC thực tế mỗi chu kỳ 30s
+          // 🛡️ TẦNG 2: COOLDOWN THỜI GIAN TRỰC TIẾP TRÊN DATABASE (Nguồn chân lý duy nhất)
+          // Tìm lệnh gần nhất của tài sản này trong signalsDB (kể cả đã đóng hoặc đang chạy)
+          const latestSignalForAsset = signalsDB.find(s => s && s.asset === cfg.key);
+          const lastTsMs = latestSignalForAsset && latestSignalForAsset.timestamp
+            ? (latestSignalForAsset.timestamp > 2000000000 ? latestSignalForAsset.timestamp : latestSignalForAsset.timestamp * 1000)
+            : (lastSignalTimes[cfg.key] || 0);
+
+          const sniperCooldown = (activeTradesForAsset.length > 0) ? 20 * 60 * 1000 : ((cfg.key === 'btc') ? 45 * 60 * 1000 : 25 * 60 * 1000);
+          if (now - lastTsMs < sniperCooldown) {
+            continue; // Chưa đủ thời gian giãn cách (25-45 phút), TUYỆT ĐỐI KHÔNG sinh lệnh lặp
+          }
+
+          // 🛡️ TẦNG 3: KHÓA VÙNG GIÁ (ZONE LOCK) — Chặn bẫy Sideway nén biên nếu giá quá gần lệnh trước (<45 phút)
+          if (latestSignalForAsset && latestSignalForAsset.price && (now - lastTsMs < 45 * 60 * 1000)) {
+            const minEntryDist = (cfg.key === 'btc') ? 400 : (cfg.key === 'xag' ? 0.35 : 4.0);
+            const distFromLastEntry = Math.abs(price - latestSignalForAsset.price);
+            if (distFromLastEntry < minEntryDist) {
+              continue; // Quá gần điểm vào lệnh trước đó, đứng ngoài tránh bẫy chop sideway
+            }
+          }
+
+          // 🛡️ TẦNG 4: KHÓA TỨC THÌ TRONG BỘ NHỚ RAM NGAY TRƯỚC KHI GỌI PHÂN TÍCH ASYNC
+          lastSignalTimes[cfg.key] = now;
+
+          // HỆ THỐNG GIAO DỊCH EMA20 – EMA50 TOÀN DIỆN (HYBRID SNIPER v9.2)
           await getServerOHLCBars(cfg.key, price);
 
-          // Rút ngắn cooldown khi có lệnh an toàn hoặc trend mạnh: 20 phút (thay vì 45 phút)
-          const sniperCooldown = (activeTradesForAsset.length > 0) ? 20 * 60 * 1000 : ((cfg.key === 'btc') ? 45 * 60 * 1000 : 25 * 60 * 1000);
-          const lastTime = lastSignalTimes[cfg.key] || 0;
-          if (now - lastTime >= sniperCooldown) {
-            const stateRes = await evaluateAssetMarketState(cfg.key);
+          const stateRes = await evaluateAssetMarketState(cfg.key);
             const analysis = stateRes && stateRes.analysis;
             if (!analysis || !analysis.ready || !analysis.shouldEmit) {
               continue; // Chưa đạt CONFIRMED (>=75 điểm), hoặc đang CHOP / SIDEWAY / Overextended -> Đứng ngoài bảo vệ vốn
@@ -5743,16 +5751,17 @@ function startServerSignalEngine() {
             const waveTitle = isScalp ? '🎯 TÍN HIỆU SÓNG NHỎ (SCALP M5)' : '🚀 TÍN HIỆU SÓNG LỚN (TREND M15)';
             addNotification('SIGNAL', `🚨 ${waveTitle} (${analysis.score}/100): ${sigType} ${cfg.pair}`, `🔔 ${analysis.marketStateLabel} | Vào ${sigType} tại $${entryPrice}. TP1: ${tp1}, SL: ${sl}`);
             console.log(`[Auto Engine] Phát tín hiệu ${waveType} [${analysis.score}/100 ${analysis.signalQualityState}]: ${newId} [${sigType} ${cfg.pair} @ ${entryPrice}, SL=${sl}, TP1=${tp1}]`);
-          }
         }
       }
     } catch(e) {
       console.warn('Server signal push engine error:', e);
+    } finally {
+      isEvaluatingServerSignal = false; // 🛡️ Luôn giải phóng lock để sẵn sàng cho chu kỳ quét kế tiếp
     }
   };
 
   setTimeout(evaluateServerSignal, 2000);
-  setInterval(evaluateServerSignal, 3500); // Quét nhạy bén mỗi 3.5 giây (thay vì 30 giây!)
+  setInterval(evaluateServerSignal, 5000); // Quét nhịp nhàng mỗi 5 giây, bảo đảm kết thúc xong mới chạy vòng mới
 }
 
 startServerSignalEngine();
