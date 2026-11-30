@@ -2492,42 +2492,42 @@ function parseRequestBody(req) {
 
 let tvMarketPricesCache = {
   XAU: {
-    price: 3548.50,
-    change: -7.50,
-    changePercent: -0.21,
-    high: 3575.22,
-    low: 3533.86,
-    open: 3555.30,
+    price: 3650.04,
+    change: -3.56,
+    changePercent: -0.10,
+    high: 3704.57,
+    low: 3646.64,
+    open: 3653.50,
     symbol: 'TVC:GOLD',
     lastUpdated: Date.now()
   },
   BTC: {
-    price: 60380.00,
-    change: -750.00,
-    changePercent: -1.20,
-    high: 64500.00,
-    low: 59300.00,
-    open: 61130.00,
-    symbol: 'COINBASE:BTCUSD',
+    price: 60123.36,
+    change: 96.73,
+    changePercent: 0.16,
+    high: 60652.01,
+    low: 59644.06,
+    open: 60013.02,
+    symbol: 'BINANCE:BTCUSDT',
     lastUpdated: Date.now()
   },
   XAG: {
-    price: 42.55,
-    change: -0.63,
-    changePercent: -1.46,
-    high: 43.81,
-    low: 42.34,
-    open: 43.18,
+    price: 43.97,
+    change: 0.24,
+    changePercent: 0.55,
+    high: 44.997,
+    low: 43.6343,
+    open: 43.736,
     symbol: 'TVC:SILVER',
     lastUpdated: Date.now()
   },
   DXY: {
-    price: 103.885,
-    change: 0.07,
-    changePercent: 0.07,
-    high: 104.12,
-    low: 103.65,
-    open: 103.81,
+    price: 104.157,
+    change: 0.122,
+    changePercent: 0.12,
+    high: 104.256,
+    low: 103.988,
+    open: 104.035,
     symbol: 'TVC:DXY',
     lastUpdated: Date.now()
   },
@@ -2717,11 +2717,11 @@ function queryTvScanner(path, tickers) {
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(postData),
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
         'Origin': 'https://www.tradingview.com',
         'Referer': 'https://www.tradingview.com/'
       },
-      timeout: 3000
+      timeout: 6000
     }, (res) => {
       let body = '';
       res.on('data', chunk => body += chunk);
@@ -5132,11 +5132,13 @@ function startServerSignalEngine() {
         if (cfg.key === 'btc' && (price < 40000 || price > 120000)) continue;
         if (cfg.key === 'xag' && (price < 25 || price > 65)) continue;
 
-        // Anti-Price-Spike Filter: Nếu giá XAG đột ngột nhảy lệch quá 1.5 giá (>3.5%) so với giá gần nhất trong 5 phút, bỏ qua tick nhiễu
-        if (cfg.key === 'xag' && serverPriceHistory[cfg.key] && serverPriceHistory[cfg.key].length > 0) {
+        // Anti-Price-Spike Circuit Breaker: Ngăn chặn tuyệt đối các tick giá nhảy bất thường (glitch/cache cũ) gây kích hoạt SL oan
+        if (serverPriceHistory[cfg.key] && serverPriceHistory[cfg.key].length > 0) {
           const lastValidP = serverPriceHistory[cfg.key][serverPriceHistory[cfg.key].length - 1].price;
-          if (Math.abs(price - lastValidP) > 1.5) {
-            continue; // Bỏ qua giá đột biến bất thường
+          const maxAllowedJump = (cfg.key === 'xau') ? 20.0 : ((cfg.key === 'btc') ? 1500.0 : 1.5);
+          if (Math.abs(price - lastValidP) > maxAllowedJump) {
+            console.warn(`[AntiSpike] Đã chặn tick giá nhảy bất thường cho ${cfg.key}: ${price} (giá hợp lệ trước đó: ${lastValidP})`);
+            continue;
           }
         }
 
