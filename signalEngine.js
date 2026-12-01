@@ -1552,18 +1552,33 @@ class SignalEngine {
   }
 
   triggerOrderStatusAlert(signal, statusType, triggerPrice) {
-    // 🛡️ CHẶN BẢO VỆ TUYỆT ĐỐI: Không phát toast popup trong 45s đầu tiên khi mở app
+    // 🛡️ CHẶN BẢO VỆ TUYỆT ĐỐI: Không phát toast popup hay âm thanh trong 45s đầu tiên khi mở app
     if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) {
       return;
     }
-    // 🛡️ Chặn không bắn toast cho các lệnh cũ quá 10 phút (tránh spam lệnh cũ)
-    if (signal && signal.timestamp && (Math.floor(Date.now() / 1000) - signal.timestamp > 600)) {
+    // 🛡️ Chặn không bắn toast/âm thanh cho các lệnh cũ quá 10 phút (tránh spam lệnh cũ)
+    const sigTs = signal && signal.timestamp
+      ? (signal.timestamp > 2000000000 ? Math.floor(signal.timestamp / 1000) : signal.timestamp)
+      : 0;
+    if (sigTs > 0 && (Math.floor(Date.now() / 1000) - sigTs > 600)) {
       return;
     }
     // 🛡️ Chặn nếu người dùng đã tắt toast popup
     if (typeof localStorage !== 'undefined' && localStorage.getItem('gw_disable_toast_popups') === 'true') {
       return;
     }
+
+    // 🔇 Chỉ phát âm thanh cho cập nhật TP/SL nếu người dùng KHÔNG bật chế độ "Chỉ chuông khi có Lệnh Mới Thực Sự"
+    const muteMinor = (typeof document !== 'undefined') && (document.getElementById('bot-check-mute-minor')?.checked !== false);
+    if (!muteMinor && typeof window !== 'undefined' && window.soundAlerts) {
+      const cdKey = `status_${signal.id}_${statusType}`;
+      if (statusType === 'SL' && typeof window.soundAlerts.playStopLossSound === 'function') {
+        window.soundAlerts.playStopLossSound(0.65, { cooldownKey: cdKey });
+      } else if (typeof window.soundAlerts.playPingSound === 'function') {
+        window.soundAlerts.playPingSound(0.6, { cooldownKey: cdKey });
+      }
+    }
+
     if (this.callbacks.onOrderStatusAlert) {
       this.callbacks.onOrderStatusAlert.forEach(fn => {
         try { fn(signal, statusType, triggerPrice); } catch (e) {}
@@ -1640,17 +1655,13 @@ class SignalEngine {
     // Sync full historical trades into signals array
     this.syncTradeLines(result, bars);
 
-    // Kích hoạt phát hiện tín hiệu Realtime tự động khi đạt chuẩn CONFIRMED (>= 75 điểm)
+    // Quét cập nhật trạng thái TP/SL trên lệnh đang mở của máy chủ
+    // Lưu ý: KHÔNG tự phát tín hiệu cục bộ từ client (Server Engine là nguồn chân lý duy nhất phát qua SSE)
+    // giúp loại bỏ hoàn toàn tình trạng kêu tiếng BUY/SELL ảo rồi biến mất sau 4 giây khi đồng bộ server.
     if (bars && bars.length > 0) {
       const lastBar = bars[bars.length - 1];
-      const nowMs = Date.now();
-      this.lastEmittedSignals = this.lastEmittedSignals || {};
-      const lastEmittedTime = this.lastEmittedSignals[asset] || 0;
-
-      // 1. Quét tự động nến xuất hiện SAU KHI VÀO LỆNH để cập nhật đỉnh TP chuẩn xác
       const openRunningTrade = (this.signals || []).find(s => s && s.asset === asset && s.status && s.status.includes('ĐANG CHẠY'));
       if (openRunningTrade) {
-        // CHẶN BẢO VỆ TUYỆT ĐỐI: Không bao giờ quét lệnh khi đang dùng nến mock khởi tạo
         const hasReal = typeof window === 'undefined' || !window.marketDataStore || !window.marketDataStore.hasRealCandlesLoaded || window.marketDataStore.hasRealCandlesLoaded[(asset || 'xau').toUpperCase()];
         if (hasReal) {
           const tradeSec = openRunningTrade.timestamp ? (openRunningTrade.timestamp > 2000000000 ? Math.floor(openRunningTrade.timestamp / 1000) : openRunningTrade.timestamp) : 0;
@@ -1666,33 +1677,6 @@ class SignalEngine {
           if (currentLiveSpot && currentLiveSpot > 0) {
             this.updateOpenOrders(currentLiveSpot, asset, highestCandle, lowestCandle);
           }
-        }
-      }
-
-      // 2. HỆ THỐNG EMA20 - EMA50 TOÀN DIỆN (HYBRID SNIPER v9.3 PRO):
-      // Giãn cách linh hoạt, cho phép Re-entry nhịp hồi test EMA20 khi xu hướng mạnh (CONFIRMED >= 75)
-      const realCandlesReady = typeof window === 'undefined' || !window.marketDataStore || !window.marketDataStore.hasRealCandlesLoaded || window.marketDataStore.hasRealCandlesLoaded[(asset || 'xau').toUpperCase()];
-      const ema50State = snap.ema50State;
-      const isStrongTrend = ema50State && (ema50State.score >= 80 || ema50State.signalQualityState === 'STRONG SETUP');
-      const cooldownMs = isStrongTrend
-        ? (asset === 'btc' ? 25 * 60 * 1000 : 20 * 60 * 1000)
-        : (asset === 'btc' ? 45 * 60 * 1000 : 35 * 60 * 1000);
-      const canEmitFromEngine = realCandlesReady && (ema50State && ema50State.ready ? ema50State.shouldEmit : (snap.buySignal || snap.sellSignal));
-
-      if (canEmitFromEngine && (nowMs - lastEmittedTime > cooldownMs)) {
-        if (ema50State && ema50State.overextended) {
-          return snap; // Giá đang quá xa EMA20, chặn đu đỉnh/đu đáy!
-        }
-
-        // Kiểm tra lệnh đang chạy: Cho phép Re-entry nếu lệnh trước ĐÃ AN TOÀN (đã kéo SL hòa vốn hoặc đã cắn TP1)
-        const openTrades = (this.signals || []).filter(s => s && s.asset === asset && s.status && s.status.includes('ĐANG CHẠY'));
-        const unhedgedTrade = openTrades.find(s => !s.hitTp1 && !s.trailedToBreakeven);
-
-        // Chỉ chặn nếu đang có 1 lệnh CHƯA AN TOÀN (chưa kéo SL hòa vốn), hoặc đã đủ 2 lệnh đang gồng
-        if (!unhedgedTrade && openTrades.length < 2) {
-          const type = (ema50State && ema50State.direction) ? ema50State.direction : (snap.buySignal ? 'BUY' : 'SELL');
-          this.lastEmittedSignals[asset] = nowMs;
-          this.emitPineSignal(type, lastBar.close, lastBar, false, asset, ema50State);
         }
       }
     }
@@ -1798,16 +1782,18 @@ class SignalEngine {
     const barTimeMs = currentBar && currentBar.time ? (currentBar.time > 2000000000 ? currentBar.time : currentBar.time * 1000) : Date.now();
     const isRealtime = (Date.now() - barTimeMs) < 5 * 60 * 1000;
 
-    if (isRealtime) {
+    if (isManualTest || isRealtime) {
+      const sndOpts = { force: !!isManualTest, cooldownKey: `sig_${newSignal.id}` };
       if (isBuy) {
-        window.soundAlerts.playBuySound(0.9);
+        window.soundAlerts.playBuySound(0.9, sndOpts);
       } else {
-        window.soundAlerts.playSellSound(0.9);
+        window.soundAlerts.playSellSound(0.9, sndOpts);
       }
 
       if (typeof window.sendNativePushNotification === 'function') {
         window.sendNativePushNotification(`🚨 TÍN HIỆU MA WAVE V8: ${isBuy ? 'BUY 📈' : 'SELL 📉'} ${pairName} @ $${entryPrice.toFixed(2)}`, {
-          body: `${pairName} ${isBuy ? 'Tín hiệu MUA' : 'Tín hiệu BÁN'} tại mốc $${entryPrice.toFixed(2)}. TP1: ${newSignal.tp1}, SL: ${newSignal.sl}`
+          body: `${pairName} ${isBuy ? 'Tín hiệu MUA' : 'Tín hiệu BÁN'} tại mốc $${entryPrice.toFixed(2)}. TP1: ${newSignal.tp1}, SL: ${newSignal.sl}`,
+          playSound: false
         });
       }
     }
@@ -1862,9 +1848,6 @@ class SignalEngine {
             sig.sl = +(entryPrice + (a === 'btc' ? 50 : (a === 'xag' ? 0.05 : 0.5))).toFixed(2);
             sig.status = 'ĐANG CHẠY (Đã kéo SL Dương 🛡️)';
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TRAILED_SL', currentPrice);
           }
 
@@ -1879,9 +1862,6 @@ class SignalEngine {
             sig.pnlUsd = (a === 'btc') ? 1200 : (a === 'xag' ? 4000 : 1000);
             sig.reason = `Đã đạt Chốt lời TP1 tại $${currentPrice.toFixed(2)}, tự động khóa SL Dương lên $${sig.sl.toFixed(2)} (+5 giá) và tiếp tục gồng lệnh tới TP2`;
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TP1_RIDE', currentPrice);
           } else if (sig.hitTp1 && !sig.hitTp2 && currentPrice >= sig.tp2) {
             sig.hitTp2 = true;
@@ -1891,9 +1871,6 @@ class SignalEngine {
             sig.pnlUsd = (a === 'btc') ? 2500 : (a === 'xag' ? 8000 : 2000);
             sig.reason = `Giá tăng mạnh chạm mốc TP2 tại $${currentPrice.toFixed(2)}`;
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TP2', currentPrice);
           } else if (sig.hitTp2 && !sig.hitTp3 && currentPrice >= sig.tp3) {
             sig.hitTp3 = true;
@@ -1903,9 +1880,6 @@ class SignalEngine {
             sig.pnlUsd = (a === 'btc') ? 4000 : (a === 'xag' ? 14000 : 3000);
             sig.reason = `Giá tăng mạnh chạm mốc TP3 (Trọn Sóng 🎯) tại $${currentPrice.toFixed(2)}`;
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TP3', currentPrice);
           } else if (currentPrice <= sig.sl) {
             // 🛑 CẮT LỖ HOẶC CHỐT HÒA VỐN / SL DƯƠNG:
@@ -1916,9 +1890,6 @@ class SignalEngine {
               sig.pnlUsd = (a === 'btc') ? 500 : (a === 'xag' ? 2000 : 500);
               sig.reason = `Giá quay đầu chạm mốc SL Dương tại $${currentPrice.toFixed(2)}, khóa chặt lợi nhuận TP1 an toàn (+${sig.pnlPips} pips)`;
               hasChanges = true;
-              if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-                window.soundAlerts.playPingSound();
-              }
               this.triggerOrderStatusAlert(sig, 'TP1_SL_SECURED', currentPrice);
             } else if (sig.trailedToBreakeven) {
               sig.winType = 'BREAKEVEN';
@@ -1927,9 +1898,6 @@ class SignalEngine {
               sig.pnlUsd = (a === 'btc') ? 50 : (a === 'xag' ? 250 : 50);
               sig.reason = `Giá chạm mốc SL Dương/Hòa vốn tại $${currentPrice.toFixed(2)}, bảo toàn vốn an toàn (Không bị lỗ)`;
               hasChanges = true;
-              if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-                window.soundAlerts.playPingSound();
-              }
               this.triggerOrderStatusAlert(sig, 'BREAKEVEN', currentPrice);
             } else {
               sig.winType = 'LOSS';
@@ -1938,9 +1906,6 @@ class SignalEngine {
               sig.pnlUsd = (a === 'btc') ? -1200 : (a === 'xag' ? -3500 : -500);
               sig.reason = `Giá thị trường chạm mốc cắt lỗ phòng thủ $${sig.sl.toFixed(2)}`;
               hasChanges = true;
-              if (window.soundAlerts && typeof window.soundAlerts.playStopLossSound === 'function') {
-                window.soundAlerts.playStopLossSound();
-              }
               this.triggerOrderStatusAlert(sig, 'SL', currentPrice);
             }
           }
@@ -1956,9 +1921,6 @@ class SignalEngine {
             sig.sl = +(entryPrice - (a === 'btc' ? 50 : (a === 'xag' ? 0.05 : 0.5))).toFixed(2);
             sig.status = 'ĐANG CHẠY (Đã kéo SL Dương 🛡️)';
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TRAILED_SL', currentPrice);
           }
 
@@ -1973,9 +1935,6 @@ class SignalEngine {
             sig.pnlUsd = (a === 'btc') ? 1200 : (a === 'xag' ? 4000 : 1000);
             sig.reason = `Đã đạt Chốt lời TP1 tại $${currentPrice.toFixed(2)}, tự động khóa SL Dương xuống $${sig.sl.toFixed(2)} (+5 giá) và tiếp tục gồng lệnh tới TP2`;
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TP1_RIDE', currentPrice);
           } else if (sig.hitTp1 && !sig.hitTp2 && currentPrice <= sig.tp2) {
             sig.hitTp2 = true;
@@ -1985,9 +1944,6 @@ class SignalEngine {
             sig.pnlUsd = (a === 'btc') ? 2500 : (a === 'xag' ? 8000 : 2000);
             sig.reason = `Giá giảm mạnh chạm mốc TP2 tại $${currentPrice.toFixed(2)}`;
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TP2', currentPrice);
           } else if (sig.hitTp2 && !sig.hitTp3 && currentPrice <= sig.tp3) {
             sig.hitTp3 = true;
@@ -1997,9 +1953,6 @@ class SignalEngine {
             sig.pnlUsd = (a === 'btc') ? 4000 : (a === 'xag' ? 14000 : 3000);
             sig.reason = `Giá giảm mạnh chạm mốc TP3 (Trọn Sóng 🎯) tại $${currentPrice.toFixed(2)}`;
             hasChanges = true;
-            if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-              window.soundAlerts.playPingSound();
-            }
             this.triggerOrderStatusAlert(sig, 'TP3', currentPrice);
           } else if (currentPrice >= sig.sl) {
             // 🛑 CẮT LỖ HOẶC CHỐT HÒA VỐN / SL DƯƠNG:
@@ -2010,9 +1963,6 @@ class SignalEngine {
               sig.pnlUsd = (a === 'btc') ? 500 : (a === 'xag' ? 2000 : 500);
               sig.reason = `Giá quay đầu chạm mốc SL Dương tại $${currentPrice.toFixed(2)}, khóa chặt lợi nhuận TP1 an toàn (+${sig.pnlPips} pips)`;
               hasChanges = true;
-              if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-                window.soundAlerts.playPingSound();
-              }
               this.triggerOrderStatusAlert(sig, 'TP1_SL_SECURED', currentPrice);
             } else if (sig.trailedToBreakeven) {
               sig.winType = 'BREAKEVEN';
@@ -2021,9 +1971,6 @@ class SignalEngine {
               sig.pnlUsd = (a === 'btc') ? 50 : (a === 'xag' ? 250 : 50);
               sig.reason = `Giá chạm mốc SL Dương/Hòa vốn tại $${currentPrice.toFixed(2)}, bảo toàn vốn an toàn (Không bị lỗ)`;
               hasChanges = true;
-              if (window.soundAlerts && typeof window.soundAlerts.playPingSound === 'function') {
-                window.soundAlerts.playPingSound();
-              }
               this.triggerOrderStatusAlert(sig, 'BREAKEVEN', currentPrice);
             } else {
               sig.winType = 'LOSS';
@@ -2032,9 +1979,6 @@ class SignalEngine {
               sig.pnlUsd = (a === 'btc') ? -1200 : (a === 'xag' ? -3500 : -500);
               sig.reason = `Giá thị trường chạm mốc cắt lỗ phòng thủ $${sig.sl.toFixed(2)}`;
               hasChanges = true;
-              if (window.soundAlerts && typeof window.soundAlerts.playStopLossSound === 'function') {
-                window.soundAlerts.playStopLossSound();
-              }
               this.triggerOrderStatusAlert(sig, 'SL', currentPrice);
             }
           }
@@ -2139,28 +2083,34 @@ class SignalEngine {
               // Yên lặng đồng bộ dữ liệu vào bảng mà không bắn popup hay phát âm thanh
               return;
             }
-            if (typeof localStorage !== 'undefined' && localStorage.getItem('gw_disable_toast_popups') === 'true') {
-              return;
-            }
             const topNew = brandNewSignals[0];
             const isBuy = topNew.type === 'BUY';
-            const sigTs = topNew.timestamp ? (topNew.timestamp * 1000) : Date.now();
-            const isRecent = (Date.now() - sigTs) < 10 * 60 * 1000;
-            if (isRecent) {
+            const rawTs = topNew.timestamp || 0;
+            const sigTs = rawTs > 2000000000 ? rawTs : (rawTs * 1000);
+            const isRecent = rawTs > 0 && (Date.now() - sigTs) < 5 * 60 * 1000;
+            this._alertedSignalIds = this._alertedSignalIds || new Set();
+            if (isRecent && !this._alertedSignalIds.has(String(topNew.id))) {
+              this._alertedSignalIds.add(String(topNew.id));
               try {
                 if (window.soundAlerts) {
-                  if (isBuy) window.soundAlerts.playBuySound(0.9);
-                  else window.soundAlerts.playSellSound(0.9);
+                  const opts = { cooldownKey: `sig_${topNew.id}` };
+                  if (isBuy) window.soundAlerts.playBuySound(0.9, opts);
+                  else window.soundAlerts.playSellSound(0.9, opts);
                 }
                 if (navigator.vibrate) {
                   navigator.vibrate([200, 100, 200, 100, 300]);
                 }
-                if (typeof showToast === 'function') {
-                  showToast(`🚨 TÍN HIỆU MỚI: ${topNew.type} ${topNew.pair || 'XAU/USD'} @ $${topNew.price}`, 'info');
+                if (typeof localStorage === 'undefined' || localStorage.getItem('gw_disable_toast_popups') !== 'true') {
+                  if (window.app && typeof window.app.showPineToastAlert === 'function') {
+                    window.app.showPineToastAlert(topNew);
+                  } else if (typeof showToast === 'function') {
+                    showToast(`🚨 TÍN HIỆU MỚI: ${topNew.type} ${topNew.pair || 'XAU/USD'} @ $${topNew.price}`, 'info');
+                  }
                 }
                 if (typeof window.sendNativePushNotification === 'function') {
                   window.sendNativePushNotification(`🚨 TÍN HIỆU MỚI: ${topNew.type} ${topNew.pair || 'XAU/USD'}`, {
-                    body: `Vào lệnh ${topNew.type} tại $${topNew.price}. TP1: ${topNew.tp1}, SL: ${topNew.sl}`
+                    body: `Vào lệnh ${topNew.type} tại $${topNew.price}. TP1: ${topNew.tp1}, SL: ${topNew.sl}`,
+                    playSound: false
                   });
                 }
               } catch(e) {}
@@ -2237,14 +2187,33 @@ class SignalEngine {
       this.triggerSignalUpdate();
       this.triggerMetricsUpdate();
 
+      // 🛡️ Chặn âm thanh / popup khi vừa mở app (45s đầu) hoặc tín hiệu cũ
+      if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) {
+        return;
+      }
+      const rawTs = signal.timestamp || 0;
+      const sigTs = rawTs > 2000000000 ? rawTs : (rawTs * 1000);
+      if (rawTs > 0 && (Date.now() - sigTs) > 5 * 60 * 1000) {
+        return;
+      }
+
+      this._alertedSignalIds = this._alertedSignalIds || new Set();
+      if (this._alertedSignalIds.has(String(signal.id))) return;
+      this._alertedSignalIds.add(String(signal.id));
+
       try {
         const isBuy = signal.type === 'BUY';
         if (window.soundAlerts) {
-          if (isBuy) window.soundAlerts.playBuySound(0.9);
-          else window.soundAlerts.playSellSound(0.9);
+          const opts = { cooldownKey: `sig_${signal.id}` };
+          if (isBuy) window.soundAlerts.playBuySound(0.9, opts);
+          else window.soundAlerts.playSellSound(0.9, opts);
         }
-        if (typeof showToast === 'function') {
-          showToast(`🚨 TÍN HIỆU MA WAVE V8: ${signal.type} ${signal.pair || 'XAU/USD'} @ $${signal.price}`, 'info');
+        if (typeof localStorage === 'undefined' || localStorage.getItem('gw_disable_toast_popups') !== 'true') {
+          if (window.app && typeof window.app.showPineToastAlert === 'function') {
+            window.app.showPineToastAlert(signal);
+          } else if (typeof showToast === 'function') {
+            showToast(`🚨 TÍN HIỆU MA WAVE V8: ${signal.type} ${signal.pair || 'XAU/USD'} @ $${signal.price}`, 'info');
+          }
         }
       } catch(e) {}
     }

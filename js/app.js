@@ -3,13 +3,36 @@
  * Vẽ trực tiếp toàn bộ các đường EMA20 (Aqua), EMA50 (Đỏ) và nhãn tín hiệu Pine Script v5 lên biểu đồ.
  */
 
-// 🛡️ Đánh dấu thời điểm mở app (Cold-Start Silencer: Không popup trong 45s đầu)
+// 🛡️ Đánh dấu thời điểm mở app (Cold-Start Silencer: Không popup/âm thanh tự động trong 45s đầu)
 window._appBootTime = Date.now();
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', () => {
     const c = document.getElementById('toast-container');
     if (c) c.innerHTML = '';
   });
+}
+
+if (typeof window !== 'undefined' && typeof window.showToast !== 'function') {
+  window.showToast = function(message, type = 'info') {
+    try {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const existing = container.querySelector('.gw-mini-toast');
+      if (existing) existing.remove();
+      const el = document.createElement('div');
+      const borderCls = type === 'success'
+        ? 'border-emerald-500/60 text-emerald-300'
+        : type === 'error'
+          ? 'border-rose-500/60 text-rose-300'
+          : type === 'warning'
+            ? 'border-amber-500/60 text-amber-300'
+            : 'border-sky-500/50 text-slate-200';
+      el.className = `gw-mini-toast px-3.5 py-2.5 rounded-xl bg-slate-900/95 border ${borderCls} shadow-xl text-xs font-semibold backdrop-blur-md max-w-xs`;
+      el.textContent = String(message || '');
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 3500);
+    } catch (e) {}
+  };
 }
 
 let tvWidgetInstance = null;
@@ -1638,7 +1661,7 @@ class GoldTradingApp {
         : `${pair} Lệnh #${signal.id} (${signal.type}) đã chạm mốc SL tại $${trigP} (-50 pips). Đóng vị thế an toàn!`;
 
       if (typeof window.sendNativePushNotification === 'function') {
-        window.sendNativePushNotification(title, { body });
+        window.sendNativePushNotification(title, { body, playSound: false });
       }
     });
 
@@ -1774,41 +1797,60 @@ class GoldTradingApp {
               this.unreadNotifCount++;
               this.renderNotificationCenterUI();
 
-              // Only trigger audio & native push banner for FRESH notifications (created within last 3 minutes)
+              // 🔇 CHỈ XEM XÉT PHÁT ÂM THANH KHI LÀ THÔNG BÁO TÍN HIỆU GIAO DỊCH THẬT SỰ (category === 'SIGNAL')
+              // Tuyệt đối KHÔNG phát tiếng "bíp bíp" cho TREND / NEWS / SYSTEM định kỳ để tránh kêu linh tinh khi xem giá!
+              if (item.category !== 'SIGNAL') return;
+
+              // 🛡️ Chặn hoàn toàn trong 45 giây đầu mở app
+              if (typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) return;
+
               const itemTime = new Date(item.timestamp).getTime();
               const isFresh = (Date.now() - itemTime) < 3 * 60 * 1000;
+              if (!isFresh) return;
 
-              if (isFresh) {
-                const muteMinor = document.getElementById('bot-check-mute-minor')?.checked !== false;
-                const isMinor = item.title && (item.title.includes('TP1') || item.title.includes('TP2'));
+              const titleStr = item.title || '';
+              const isEntrySignal = (titleStr.includes('TÍN HIỆU') || titleStr.includes('BOT VÀO LỆNH'))
+                && !titleStr.includes('TP1')
+                && !titleStr.includes('TP2')
+                && !titleStr.includes('NGỪNG LỆNH')
+                && !titleStr.includes('KHÓA SL')
+                && !titleStr.includes('CHỐT');
 
-                if (!isMinor || !muteMinor) {
-                  if (window.soundAlerts) {
-                    if (item.category === 'SIGNAL') {
-                      if (item.title && item.title.includes('BUY')) window.soundAlerts.playBuySound();
-                      else if (item.title && item.title.includes('SELL')) window.soundAlerts.playSellSound();
-                      else window.soundAlerts.playPingSound();
-                    } else {
-                      window.soundAlerts.playPingSound();
-                    }
-                  }
+              const muteMinor = document.getElementById('bot-check-mute-minor')?.checked !== false;
+              if (muteMinor && !isEntrySignal) return;
 
-                  if (navigator.vibrate) {
-                    try { navigator.vibrate([200, 100, 200, 100, 300]); } catch(e) {}
-                  }
+              // Tránh kêu đúp nếu SIGNAL_NEW đã phát tiếng cho lệnh này
+              const sigDataId = item.data && item.data.id ? String(item.data.id) : null;
+              if (sigDataId && window.signalEngine && window.signalEngine._alertedSignalIds && window.signalEngine._alertedSignalIds.has(sigDataId)) {
+                return;
+              }
+              if (sigDataId && window.signalEngine) {
+                window.signalEngine._alertedSignalIds = window.signalEngine._alertedSignalIds || new Set();
+                window.signalEngine._alertedSignalIds.add(sigDataId);
+              }
 
-                  if (typeof window.sendNativePushNotification === 'function') {
-                    window.sendNativePushNotification(item.title, {
-                      body: item.body,
-                      icon: 'assets/logo.png',
-                      tag: item.id
-                    });
-                  }
-
-                  if (typeof showToast === 'function') {
-                    showToast(item.title + '\n' + (item.body ? item.body.slice(0, 60) : ''), 'info');
-                  }
+              if (window.soundAlerts) {
+                const cdKey = sigDataId ? `sig_${sigDataId}` : `notif_${item.id}`;
+                if (titleStr.includes('BUY') || titleStr.includes('MUA')) {
+                  window.soundAlerts.playBuySound(0.9, { cooldownKey: cdKey });
+                } else if (titleStr.includes('SELL') || titleStr.includes('BÁN')) {
+                  window.soundAlerts.playSellSound(0.9, { cooldownKey: cdKey });
+                } else if (!muteMinor) {
+                  window.soundAlerts.playPingSound(0.6, { cooldownKey: cdKey });
                 }
+              }
+
+              if (navigator.vibrate && isEntrySignal) {
+                try { navigator.vibrate([200, 100, 200, 100, 300]); } catch(e) {}
+              }
+
+              if (typeof window.sendNativePushNotification === 'function') {
+                window.sendNativePushNotification(item.title, {
+                  body: item.body,
+                  icon: 'assets/logo.png',
+                  tag: item.id,
+                  playSound: false
+                });
               }
             }
           }
@@ -2881,7 +2923,7 @@ class GoldTradingApp {
     });
 
     if (force && typeof showToast === 'function') {
-      showToast('✅ Đã gửi thông báo Cập nhật Xu hướng & Vùng Cản về màn hình (Kèm tiếng PIP PIP)!', 'success');
+      showToast('✅ Đã gửi thông báo Cập nhật Xu hướng & Vùng Cản về màn hình!', 'success');
     }
   }
 
@@ -5764,9 +5806,11 @@ if ('serviceWorker' in navigator) {
 }
 
 window.sendNativePushNotification = function(title, options = {}) {
-  // Phát tiếng kêu "pip pip" (bíp bíp) mỗi khi có thông báo về màn hình
-  if (window.soundAlerts && typeof window.soundAlerts.playPipPipSound === 'function') {
-    window.soundAlerts.playPipPipSound(0.8);
+  // Chỉ phát âm thanh khi có cờ playSound: true và quyền thông báo được bật (tránh kêu bíp bíp ngầm cho tin tức/xu hướng)
+  if (options && options.playSound === true && 'Notification' in window && Notification.permission === 'granted') {
+    if (window.soundAlerts && typeof window.soundAlerts.playPipPipSound === 'function') {
+      window.soundAlerts.playPipPipSound(0.7, { cooldownKey: 'push_pip', force: !!options.forceSound });
+    }
   }
 
   if ('Notification' in window && Notification.permission === 'granted') {

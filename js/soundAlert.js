@@ -6,6 +6,90 @@
 class SoundAlertManager {
   constructor() {
     this.audioCtx = null;
+    this._lastPlayTime = 0;
+    this._lastKeyTime = new Map();
+  }
+
+  isSoundEnabled() {
+    try {
+      const ls = localStorage.getItem('gw_sound_enabled');
+      if (ls === 'false') return false;
+      if (ls === 'true') return true;
+    } catch (e) {}
+    return !(window.appConfig && window.appConfig.config && window.appConfig.config.alerts && window.appConfig.config.alerts.soundEnabled === false);
+  }
+
+  setSoundEnabled(enabled) {
+    const val = !!enabled;
+    try { localStorage.setItem('gw_sound_enabled', val ? 'true' : 'false'); } catch (e) {}
+    if (window.appConfig && window.appConfig.config && window.appConfig.config.alerts) {
+      window.appConfig.config.alerts.soundEnabled = val;
+      if (typeof window.appConfig.saveConfig === 'function') {
+        window.appConfig.saveConfig({ alerts: window.appConfig.config.alerts });
+      }
+    }
+    this.updateSoundToggleUI();
+    return val;
+  }
+
+  toggleSound() {
+    const next = !this.isSoundEnabled();
+    this.setSoundEnabled(next);
+    if (next) {
+      this.initAudioContext();
+      this.playPipPipSound(0.5, { force: true, cooldownKey: 'toggle_on', minCooldownMs: 300 });
+    }
+    return next;
+  }
+
+  updateSoundToggleUI() {
+    if (typeof document === 'undefined') return;
+    const enabled = this.isSoundEnabled();
+    const btn = document.getElementById('header-sound-btn');
+    const icon = document.getElementById('header-sound-icon');
+    const label = document.getElementById('header-sound-label');
+    if (btn) {
+      btn.title = enabled
+        ? 'Âm thanh đang BẬT (Chỉ kêu khi có Tín hiệu MUA/BÁN thật). Bấm để Tắt tiếng.'
+        : 'Âm thanh đang TẮT. Bấm để Bật lại.';
+      btn.className = enabled
+        ? 'p-1.5 sm:px-2 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 relative transition cursor-pointer flex-shrink-0 h-[32px] flex items-center gap-1 text-[11px] font-bold'
+        : 'p-1.5 sm:px-2 sm:py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-500 border border-slate-700 relative transition cursor-pointer flex-shrink-0 h-[32px] flex items-center gap-1 text-[11px] font-bold';
+    }
+    if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+    if (label) label.textContent = enabled ? 'Âm báo' : 'Tắt tiếng';
+  }
+
+  // Cổng kiểm tra trước khi phát bất kỳ âm thanh nào
+  isSoundAllowed(options = {}) {
+    if (!this.isSoundEnabled()) return false;
+
+    const force = !!(options && options.force);
+    // 🛡️ Chặn tuyệt đối âm thanh tự động trong 45s đầu tiên khi vừa mở app (tránh kêu linh tinh khi sync dữ liệu cũ)
+    if (!force && typeof window !== 'undefined' && window._appBootTime && (Date.now() - window._appBootTime < 45000)) {
+      return false;
+    }
+
+    const now = Date.now();
+    // Chống dội âm liên tiếp trong vòng 1.2 giây
+    if (!force && (now - this._lastPlayTime < 1200)) {
+      return false;
+    }
+
+    const key = options && options.cooldownKey;
+    const minCd = (options && options.minCooldownMs) || 4000;
+    if (key) {
+      const prev = this._lastKeyTime.get(key) || 0;
+      if (now - prev < minCd) return false;
+      this._lastKeyTime.set(key, now);
+      if (this._lastKeyTime.size > 100) {
+        const firstKey = this._lastKeyTime.keys().next().value;
+        this._lastKeyTime.delete(firstKey);
+      }
+    }
+
+    this._lastPlayTime = now;
+    return true;
   }
 
   // Ensure AudioContext is initialized after user gesture (browser autoplay policy)
@@ -21,9 +105,9 @@ class SoundAlertManager {
     }
   }
 
-  // BUY Signal: Ascending harmonic chime (C5 -> E5 -> G5)
-  playBuySound(volume = 0.8) {
-    if (!window.appConfig.config.alerts.soundEnabled) return;
+  // BUY Signal: Ascending harmonic chime (C5 -> E5 -> G5 -> C6)
+  playBuySound(volume = 0.8, options = {}) {
+    if (!this.isSoundAllowed({ cooldownKey: options.cooldownKey || 'buy_signal', minCooldownMs: 5000, ...options })) return;
     try {
       this.initAudioContext();
       if (!this.audioCtx) return;
@@ -56,8 +140,8 @@ class SoundAlertManager {
   }
 
   // SELL Signal: Distinct descending warning tone (A5 -> F5 -> D5 -> Bb4)
-  playSellSound(volume = 0.8) {
-    if (!window.appConfig.config.alerts.soundEnabled) return;
+  playSellSound(volume = 0.8, options = {}) {
+    if (!this.isSoundAllowed({ cooldownKey: options.cooldownKey || 'sell_signal', minCooldownMs: 5000, ...options })) return;
     try {
       this.initAudioContext();
       if (!this.audioCtx) return;
@@ -89,9 +173,43 @@ class SoundAlertManager {
     }
   }
 
+  // Stop Loss alert: Soft low warning tone (E4 -> C4)
+  playStopLossSound(volume = 0.65, options = {}) {
+    if (!this.isSoundAllowed({ cooldownKey: options.cooldownKey || 'sl_alert', minCooldownMs: 5000, ...options })) return;
+    try {
+      this.initAudioContext();
+      if (!this.audioCtx) return;
+
+      const now = this.audioCtx.currentTime;
+      const notes = [329.63, 261.63]; // E4 -> C4
+      const duration = 0.18;
+
+      notes.forEach((freq, index) => {
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + index * 0.14);
+
+        const startTime = now + index * 0.14;
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.28 * volume, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.05);
+      });
+    } catch (e) {
+      console.warn('Audio play error:', e);
+    }
+  }
+
   // Pip Pip (Bíp Bíp) Notification Sound: Two crisp high-pitched pings
-  playPipPipSound(volume = 0.7) {
-    if (window.appConfig && window.appConfig.config && window.appConfig.config.alerts && !window.appConfig.config.alerts.soundEnabled) return;
+  playPipPipSound(volume = 0.7, options = {}) {
+    if (!this.isSoundAllowed({ cooldownKey: options.cooldownKey || 'pip_pip', minCooldownMs: 4000, ...options })) return;
     try {
       this.initAudioContext();
       if (!this.audioCtx) return;
@@ -120,8 +238,8 @@ class SoundAlertManager {
   }
 
   // General Notification / Ping sound
-  playPingSound(volume = 0.6) {
-    this.playPipPipSound(volume);
+  playPingSound(volume = 0.6, options = {}) {
+    this.playPipPipSound(volume, options);
   }
 }
 
@@ -138,5 +256,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   };
   ['click', 'touchstart', 'touchend', 'pointerdown', 'keydown'].forEach(evt => {
     document.addEventListener(evt, unlockAudio, { passive: true, once: true });
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    try { window.soundAlerts.updateSoundToggleUI(); } catch (e) {}
   });
 }
