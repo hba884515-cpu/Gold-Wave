@@ -566,12 +566,13 @@ class MarketDataStore {
             const pBTC = data.prices.BTC;
             const pXAG = data.prices.XAG;
 
-            if (pXAU && pXAU.price && pXAU.symbol !== 'BINANCE:PAXGUSDT') {
+            if (pXAU && pXAU.price) {
               this.assetsData['XAU'].price = pXAU.price;
               this.assetsData['XAU'].change = pXAU.change;
               this.assetsData['XAU'].changePercent = pXAU.changePercent;
               this.assetsData['XAU'].high = pXAU.high;
               this.assetsData['XAU'].low = pXAU.low;
+              if (pXAU.source || pXAU.symbol) this.assetsData['XAU'].source = pXAU.source || pXAU.symbol;
             }
             if (pBTC && pBTC.price) {
               this.assetsData['BTC'].price = pBTC.price;
@@ -579,6 +580,7 @@ class MarketDataStore {
               this.assetsData['BTC'].changePercent = pBTC.changePercent;
               this.assetsData['BTC'].high = pBTC.high;
               this.assetsData['BTC'].low = pBTC.low;
+              if (pBTC.source || pBTC.symbol) this.assetsData['BTC'].source = pBTC.source || pBTC.symbol;
             }
             if (pXAG && pXAG.price) {
               this.assetsData['XAG'].price = pXAG.price;
@@ -586,6 +588,7 @@ class MarketDataStore {
               this.assetsData['XAG'].changePercent = pXAG.changePercent;
               this.assetsData['XAG'].high = pXAG.high;
               this.assetsData['XAG'].low = pXAG.low;
+              if (pXAG.source || pXAG.symbol) this.assetsData['XAG'].source = pXAG.source || pXAG.symbol;
             }
 
             this.connectionStatus = (data.marketStatus === 'CLOSED' || !this.isGoldMarketOpen()) ? 'CLOSED' : 'LIVE';
@@ -622,11 +625,11 @@ class MarketDataStore {
     };
 
     fetchLivePrice();
-    // Tần suất quét live fallback: 800ms khi active, kết hợp với luồng SSE Stream liên tục không độ trễ
+    // Tần suất quét live fallback: 1500ms khi active, kết hợp với luồng SSE Stream liên tục không độ trễ
     setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       fetchLivePrice();
-    }, 800);
+    }, 1500);
 
     // 3. SYNCHRONIZATION WITH SERVER TRADINGVIEW ENGINE:
     // Đồng bộ trực tiếp với máy chủ /api/market-prices (TradingView Scanner TVC:GOLD, TVC:SILVER, BINANCE:BTCUSDT)

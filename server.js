@@ -2593,11 +2593,73 @@ function fetchFastJsonDirect(url, timeout = 2500) {
   });
 }
 
+function fetchSwissquoteSpotPrice(instrumentSlash, defaultSymbol = 'OANDA:XAUUSD') {
+  return new Promise(async (resolve) => {
+    try {
+      const url = `https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${instrumentSlash}`;
+      const res = await fetchFastJsonDirect(url, 1800);
+      if (Array.isArray(res) && res.length > 0) {
+        for (const venue of res) {
+          const profiles = venue && Array.isArray(venue.spreadProfilePrices) ? venue.spreadProfilePrices : [];
+          if (profiles.length === 0) continue;
+          const tier = profiles.find(p => p && p.spreadProfile === 'elite')
+            || profiles.find(p => p && p.spreadProfile === 'prime')
+            || profiles.find(p => p && p.spreadProfile === 'premium')
+            || profiles[0];
+          const bid = tier ? parseFloat(tier.bid) : NaN;
+          const ask = tier ? parseFloat(tier.ask) : NaN;
+          if (!isNaN(bid) && !isNaN(ask) && bid > 0 && ask > 0) {
+            const mid = (bid + ask) / 2;
+            const assetKey = instrumentSlash.startsWith('XAG') ? 'XAG' : 'XAU';
+            const cached = tvMarketPricesCache[assetKey] || {};
+            const prevOpen = (cached.open && cached.open > 0) ? cached.open : mid;
+            const prevHigh = Math.max(cached.high || mid, mid);
+            const prevLow = Math.min(cached.low || mid, mid);
+            const chg = +(mid - prevOpen).toFixed(2);
+            const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
+            return resolve({
+              price: +mid.toFixed(2),
+              change: chg,
+              changePercent: chgPct,
+              high: +prevHigh.toFixed(2),
+              low: +prevLow.toFixed(2),
+              open: +prevOpen.toFixed(2),
+              symbol: defaultSymbol,
+              source: 'SWISSQUOTE_SPOT'
+            });
+          }
+        }
+      }
+    } catch(e) {}
+    resolve(null);
+  });
+}
+
 function fetchGoldApiPriceDirect() {
   return new Promise(async (resolve) => {
-    // 1. Ưu tiên 1: Kraken Spot PAXG/USD (Sát chuẩn OANDA:XAUUSD từng cent, cực nhanh ~150ms)
+    // 1. Ưu tiên 1: Swissquote Institutional XAU/USD Spot (Khớp OANDA:XAUUSD / TVC:GOLD trong ~0.1-0.2 giá, ~200ms)
+    const sqGold = await fetchSwissquoteSpotPrice('XAU/USD', 'OANDA:XAUUSD');
+    if (sqGold && sqGold.price > 1000) {
+      return resolve(sqGold);
+    }
+
+    // 2. Ưu tiên 2: Gold-API Real Spot Gold
     try {
-      const kRes = await fetchFastJsonDirect('https://api.kraken.com/0/public/Ticker?pair=PAXGUSD', 2000);
+      const gRes = await fetchFastJsonDirect('https://api.gold-api.com/price/XAU', 1800);
+      if (gRes && gRes.price && !isNaN(gRes.price) && gRes.price > 1000) {
+        const price = parseFloat(gRes.price);
+        const prevOpen = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.open) ? tvMarketPricesCache.XAU.open : price;
+        const prevHigh = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.high) ? Math.max(tvMarketPricesCache.XAU.high, price) : price;
+        const prevLow = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.low) ? Math.min(tvMarketPricesCache.XAU.low, price) : price;
+        const chg = +(price - prevOpen).toFixed(2);
+        const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
+        return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +prevHigh.toFixed(2), low: +prevLow.toFixed(2), open: +prevOpen.toFixed(2), symbol: 'OANDA:XAUUSD', source: 'GOLD_API' });
+      }
+    } catch(e) {}
+
+    // 3. Dự phòng cuối cùng: Kraken / Binance PAXG
+    try {
+      const kRes = await fetchFastJsonDirect('https://api.kraken.com/0/public/Ticker?pair=PAXGUSD', 1800);
       if (kRes && kRes.result && kRes.result.PAXGUSD) {
         const d = kRes.result.PAXGUSD;
         const price = parseFloat(d.c[0]);
@@ -2607,14 +2669,13 @@ function fetchGoldApiPriceDirect() {
         const chg = +(price - open).toFixed(2);
         const chgPct = open > 0 ? +((chg / open) * 100).toFixed(2) : 0;
         if (price > 1000) {
-          return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'OANDA:XAUUSD' });
+          return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'KRAKEN:PAXGUSD', source: 'KRAKEN_PAXG' });
         }
       }
     } catch(e) {}
 
-    // 2. Ưu tiên 2: Binance PAXGUSDT (1 PAXG = 1 Troy Oz Gold London LBMA, siêu ổn định)
     try {
-      const bRes = await fetchFastJsonDirect('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT', 2000);
+      const bRes = await fetchFastJsonDirect('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT', 1800);
       if (bRes && bRes.lastPrice) {
         const price = parseFloat(bRes.lastPrice);
         const open = parseFloat(bRes.openPrice || price);
@@ -2623,22 +2684,8 @@ function fetchGoldApiPriceDirect() {
         const chg = parseFloat(bRes.priceChange || 0);
         const chgPct = parseFloat(bRes.priceChangePercent || 0);
         if (price > 1000) {
-          return resolve({ price: +price.toFixed(2), change: +chg.toFixed(2), changePercent: +chgPct.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'OANDA:XAUUSD' });
+          return resolve({ price: +price.toFixed(2), change: +chg.toFixed(2), changePercent: +chgPct.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'BINANCE:PAXGUSDT', source: 'BINANCE_PAXG' });
         }
-      }
-    } catch(e) {}
-
-    // 3. Ưu tiên 3: Gold-API Real Spot Gold
-    try {
-      const gRes = await fetchFastJsonDirect('https://api.gold-api.com/price/XAU', 2000);
-      if (gRes && gRes.price && !isNaN(gRes.price) && gRes.price > 1000) {
-        const price = parseFloat(gRes.price);
-        const prevOpen = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.open) ? tvMarketPricesCache.XAU.open : price;
-        const prevHigh = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.high) ? Math.max(tvMarketPricesCache.XAU.high, price) : price;
-        const prevLow = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.low) ? Math.min(tvMarketPricesCache.XAU.low, price) : price;
-        const chg = +(price - prevOpen).toFixed(2);
-        const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
-        return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +prevHigh.toFixed(2), low: +prevLow.toFixed(2), open: +prevOpen.toFixed(2), symbol: 'OANDA:XAUUSD' });
       }
     } catch(e) {}
 
@@ -2648,8 +2695,15 @@ function fetchGoldApiPriceDirect() {
 
 function fetchSilverApiPriceDirect() {
   return new Promise(async (resolve) => {
+    // 1. Ưu tiên 1: Swissquote Institutional XAG/USD Spot (Khớp TVC:SILVER từng cent, ~195ms)
+    const sqSilver = await fetchSwissquoteSpotPrice('XAG/USD', 'OANDA:XAGUSD');
+    if (sqSilver && sqSilver.price > 10) {
+      return resolve(sqSilver);
+    }
+
+    // 2. Ưu tiên 2: Gold-API XAG
     try {
-      const gApi = await fetchFastJsonDirect('https://api.gold-api.com/price/XAG', 2000);
+      const gApi = await fetchFastJsonDirect('https://api.gold-api.com/price/XAG', 1800);
       if (gApi && gApi.price && !isNaN(gApi.price) && gApi.price > 10) {
         const price = parseFloat(gApi.price);
         const prevOpen = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.open) ? tvMarketPricesCache.XAG.open : 43.73;
@@ -2657,7 +2711,7 @@ function fetchSilverApiPriceDirect() {
         const prevLow = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.low) ? Math.min(tvMarketPricesCache.XAG.low, price) : Math.min(42.70, price);
         const chg = +(price - prevOpen).toFixed(2);
         const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
-        return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +Number(prevHigh).toFixed(2), low: +Number(prevLow).toFixed(2), open: +Number(prevOpen).toFixed(2), symbol: 'OANDA:XAGUSD' });
+        return resolve({ price: +price.toFixed(2), change: chg, changePercent: chgPct, high: +Number(prevHigh).toFixed(2), low: +Number(prevLow).toFixed(2), open: +Number(prevOpen).toFixed(2), symbol: 'OANDA:XAGUSD', source: 'GOLD_API' });
       }
     } catch(e) {}
     resolve(null);
@@ -2667,7 +2721,7 @@ function fetchSilverApiPriceDirect() {
 function fetchBtcPriceDirect() {
   return new Promise(async (resolve) => {
     try {
-      const binance = await fetchFastJsonDirect('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', 2000);
+      const binance = await fetchFastJsonDirect('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', 1600);
       if (binance && binance.lastPrice) {
         const price = parseFloat(binance.lastPrice);
         const open = parseFloat(binance.openPrice || price);
@@ -2675,12 +2729,12 @@ function fetchBtcPriceDirect() {
         const low = parseFloat(binance.lowPrice || price);
         const chg = parseFloat(binance.priceChange || 0);
         const chgPct = parseFloat(binance.priceChangePercent || 0);
-        return resolve({ price: +price.toFixed(2), change: +chg.toFixed(2), changePercent: +chgPct.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'BINANCE:BTCUSDT' });
+        return resolve({ price: +price.toFixed(2), change: +chg.toFixed(2), changePercent: +chgPct.toFixed(2), high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'BINANCE:BTCUSDT', source: 'BINANCE_SPOT' });
       }
     } catch(e) {}
 
     try {
-      const coinbase = await fetchFastJsonDirect('https://api.exchange.coinbase.com/products/BTC-USD/stats', 2000);
+      const coinbase = await fetchFastJsonDirect('https://api.exchange.coinbase.com/products/BTC-USD/stats', 1600);
       if (coinbase && coinbase.last && !isNaN(coinbase.last)) {
         const last = parseFloat(coinbase.last);
         const open = parseFloat(coinbase.open || last);
@@ -2688,7 +2742,7 @@ function fetchBtcPriceDirect() {
         const low = parseFloat(coinbase.low || last);
         const chg = +(last - open).toFixed(2);
         const chgPct = open > 0 ? +((chg / open) * 100).toFixed(2) : 0;
-        return resolve({ price: last, change: chg, changePercent: chgPct, high: high, low: low, open: open, symbol: 'COINBASE:BTCUSD' });
+        return resolve({ price: +last.toFixed(2), change: chg, changePercent: chgPct, high: +high.toFixed(2), low: +low.toFixed(2), open: +open.toFixed(2), symbol: 'COINBASE:BTCUSD', source: 'COINBASE_SPOT' });
       }
     } catch(e) {}
 
@@ -2714,12 +2768,13 @@ function queryTvScanner(path, tickers) {
         'Origin': 'https://www.tradingview.com',
         'Referer': 'https://www.tradingview.com/'
       },
-      timeout: 2500
+      timeout: 1800
     }, (res) => {
       let body = '';
       res.on('data', chunk => body += chunk);
       res.on('end', () => {
         try {
+          if (res.statusCode && res.statusCode >= 400) return resolve(null);
           resolve(JSON.parse(body));
         } catch(e) {
           resolve(null);
@@ -2733,9 +2788,12 @@ function queryTvScanner(path, tickers) {
   });
 }
 
+let lastTvScanAttemptTime = 0;
+let tvScannerCooldownUntil = 0;
+
 async function fetchTradingViewAllPrices() {
   const now = Date.now();
-  if (tvMarketPricesCache.lastUpdated > 0 && now - tvMarketPricesCache.lastUpdated < 1200) {
+  if (tvMarketPricesCache.lastUpdated > 0 && now - tvMarketPricesCache.lastUpdated < 1800) {
     return tvMarketPricesCache;
   }
   if (isFetchingMarketPrices) {
@@ -2744,194 +2802,164 @@ async function fetchTradingViewAllPrices() {
   isFetchingMarketPrices = true;
 
   try {
-    // 1. CHUẨN XÁC TUYỆT ĐỐI THEO TRADINGVIEW:
-    // Quét trực tiếp TradingView Scanner cho CFD (TVC:GOLD, TVC:SILVER, TVC:DXY) và Crypto (BINANCE:BTCUSDT)
-    // Đảm bảo giá trên web app khớp 100% từng cent với biểu đồ TradingView người dùng đang xem!
-    const [cfdData, cryptoData] = await Promise.all([
-      queryTvScanner('/cfd/scan', ["TVC:GOLD", "OANDA:XAUUSD", "FOREXCOM:XAUUSD", "PEPPERSTONE:XAUUSD", "TVC:SILVER", "OANDA:XAGUSD", "TVC:DXY"]),
-      queryTvScanner('/crypto/scan', ["BINANCE:BTCUSDT", "COINBASE:BTCUSD"])
-    ]).catch(() => [null, null]);
-
     let hasTvGold = false;
     let hasTvSilver = false;
     let hasTvBtc = false;
 
-    // Phân tích CFD Scanner
-    if (cfdData && cfdData.data && Array.isArray(cfdData.data)) {
-      const goldItems = cfdData.data.filter(i => i && i.s && (i.s.includes('GOLD') || i.s.includes('XAUUSD')));
-      const silverItems = cfdData.data.filter(i => i && i.s && (i.s.includes('SILVER') || i.s.includes('XAGUSD')));
-      const dxyItems = cfdData.data.filter(i => i && i.s && (i.s.includes('DXY') || i.s.includes('USDX')));
+    // 1. Giãn nhịp TradingView Scanner mỗi 6 giây (chống bị khóa IP Render), tự động nghỉ 45s nếu lỗi
+    const shouldQueryTv = (now >= tvScannerCooldownUntil) && (now - lastTvScanAttemptTime >= 6000);
+    if (shouldQueryTv) {
+      lastTvScanAttemptTime = now;
+      const [cfdData, cryptoData] = await Promise.all([
+        queryTvScanner('/cfd/scan', ["TVC:GOLD", "OANDA:XAUUSD", "FOREXCOM:XAUUSD", "PEPPERSTONE:XAUUSD", "TVC:SILVER", "OANDA:XAGUSD", "TVC:DXY"]),
+        queryTvScanner('/crypto/scan', ["BINANCE:BTCUSDT", "COINBASE:BTCUSD"])
+      ]).catch(() => [null, null]);
 
-      const bestGold = goldItems.find(i => i.s === 'TVC:GOLD') || goldItems.find(i => i.s === 'OANDA:XAUUSD') || goldItems[0];
-      const bestSilver = silverItems.find(i => i.s === 'TVC:SILVER') || silverItems.find(i => i.s === 'OANDA:XAGUSD') || silverItems[0];
-      const bestDxy = dxyItems.find(i => i.s === 'TVC:DXY') || dxyItems[0];
+      if (!cfdData || !cfdData.data || !Array.isArray(cfdData.data) || cfdData.data.length === 0) {
+        // TradingView CFD tạm chặn / timeout -> chuyển sang chế độ nghỉ 45s, dùng Swissquote Spot tức thì
+        tvScannerCooldownUntil = now + 45000;
+      } else {
+        const goldItems = cfdData.data.filter(i => i && i.s && (i.s.includes('GOLD') || i.s.includes('XAUUSD')));
+        const silverItems = cfdData.data.filter(i => i && i.s && (i.s.includes('SILVER') || i.s.includes('XAGUSD')));
+        const dxyItems = cfdData.data.filter(i => i && i.s && (i.s.includes('DXY') || i.s.includes('USDX')));
 
-      if (bestGold && bestGold.d && bestGold.d.length >= 6) {
-        const close = parseFloat(bestGold.d[0]);
-        const chgPct = parseFloat(bestGold.d[1]);
-        const chgAbs = parseFloat(bestGold.d[2]);
-        const high = parseFloat(bestGold.d[3]);
-        const low = parseFloat(bestGold.d[4]);
-        const open = parseFloat(bestGold.d[5]);
-        if (!isNaN(close) && close > 0) {
-          tvMarketPricesCache.XAU = {
-            price: +close.toFixed(2),
-            change: +chgAbs.toFixed(2),
-            changePercent: +chgPct.toFixed(2),
-            high: +high.toFixed(2),
-            low: +low.toFixed(2),
-            open: +open.toFixed(2),
-            symbol: bestGold.s,
-            lastUpdated: now
-          };
-          tvGoldDataCache = tvMarketPricesCache.XAU;
-          hasTvGold = true;
+        const bestGold = goldItems.find(i => i.s === 'TVC:GOLD') || goldItems.find(i => i.s === 'OANDA:XAUUSD') || goldItems[0];
+        const bestSilver = silverItems.find(i => i.s === 'TVC:SILVER') || silverItems.find(i => i.s === 'OANDA:XAGUSD') || silverItems[0];
+        const bestDxy = dxyItems.find(i => i.s === 'TVC:DXY') || dxyItems[0];
+
+        if (bestGold && bestGold.d && bestGold.d.length >= 6) {
+          const close = parseFloat(bestGold.d[0]);
+          const chgPct = parseFloat(bestGold.d[1]);
+          const chgAbs = parseFloat(bestGold.d[2]);
+          const high = parseFloat(bestGold.d[3]);
+          const low = parseFloat(bestGold.d[4]);
+          const open = parseFloat(bestGold.d[5]);
+          if (!isNaN(close) && close > 0) {
+            tvMarketPricesCache.XAU = {
+              price: +close.toFixed(2),
+              change: +chgAbs.toFixed(2),
+              changePercent: +chgPct.toFixed(2),
+              high: +high.toFixed(2),
+              low: +low.toFixed(2),
+              open: +open.toFixed(2),
+              symbol: bestGold.s,
+              source: 'TRADINGVIEW_CFD',
+              lastUpdated: Date.now()
+            };
+            tvGoldDataCache = tvMarketPricesCache.XAU;
+            hasTvGold = true;
+          }
+        }
+
+        if (bestSilver && bestSilver.d && bestSilver.d.length >= 6) {
+          const close = parseFloat(bestSilver.d[0]);
+          const chgPct = parseFloat(bestSilver.d[1]);
+          const chgAbs = parseFloat(bestSilver.d[2]);
+          const high = parseFloat(bestSilver.d[3]);
+          const low = parseFloat(bestSilver.d[4]);
+          const open = parseFloat(bestSilver.d[5]);
+          if (!isNaN(close) && close > 0) {
+            tvMarketPricesCache.XAG = {
+              price: +close.toFixed(2),
+              change: +chgAbs.toFixed(2),
+              changePercent: +chgPct.toFixed(2),
+              high: +high.toFixed(2),
+              low: +low.toFixed(2),
+              open: +open.toFixed(2),
+              symbol: bestSilver.s,
+              source: 'TRADINGVIEW_CFD',
+              lastUpdated: Date.now()
+            };
+            hasTvSilver = true;
+          }
+        }
+
+        if (bestDxy && bestDxy.d && bestDxy.d.length >= 6) {
+          const close = parseFloat(bestDxy.d[0]);
+          const chgPct = parseFloat(bestDxy.d[1]);
+          const chgAbs = parseFloat(bestDxy.d[2]);
+          const high = parseFloat(bestDxy.d[3]);
+          const low = parseFloat(bestDxy.d[4]);
+          const open = parseFloat(bestDxy.d[5]);
+          if (!isNaN(close) && close > 0) {
+            tvMarketPricesCache.DXY = {
+              price: +close.toFixed(3),
+              change: +chgAbs.toFixed(3),
+              changePercent: +chgPct.toFixed(2),
+              high: +high.toFixed(3),
+              low: +low.toFixed(3),
+              open: +open.toFixed(3),
+              symbol: bestDxy.s,
+              source: 'TRADINGVIEW_CFD',
+              lastUpdated: Date.now()
+            };
+          }
         }
       }
 
-      if (bestSilver && bestSilver.d && bestSilver.d.length >= 6) {
-        const close = parseFloat(bestSilver.d[0]);
-        const chgPct = parseFloat(bestSilver.d[1]);
-        const chgAbs = parseFloat(bestSilver.d[2]);
-        const high = parseFloat(bestSilver.d[3]);
-        const low = parseFloat(bestSilver.d[4]);
-        const open = parseFloat(bestSilver.d[5]);
-        if (!isNaN(close) && close > 0) {
-          tvMarketPricesCache.XAG = {
-            price: +close.toFixed(2),
-            change: +chgAbs.toFixed(2),
-            changePercent: +chgPct.toFixed(2),
-            high: +high.toFixed(2),
-            low: +low.toFixed(2),
-            open: +open.toFixed(2),
-            symbol: bestSilver.s,
-            lastUpdated: now
-          };
-          hasTvSilver = true;
-        }
-      }
-
-      if (bestDxy && bestDxy.d && bestDxy.d.length >= 6) {
-        const close = parseFloat(bestDxy.d[0]);
-        const chgPct = parseFloat(bestDxy.d[1]);
-        const chgAbs = parseFloat(bestDxy.d[2]);
-        const high = parseFloat(bestDxy.d[3]);
-        const low = parseFloat(bestDxy.d[4]);
-        const open = parseFloat(bestDxy.d[5]);
-        if (!isNaN(close) && close > 0) {
-          tvMarketPricesCache.DXY = {
-            price: +close.toFixed(3),
-            change: +chgAbs.toFixed(3),
-            changePercent: +chgPct.toFixed(2),
-            high: +high.toFixed(3),
-            low: +low.toFixed(3),
-            open: +open.toFixed(3),
-            symbol: bestDxy.s,
-            lastUpdated: now
-          };
+      if (cryptoData && cryptoData.data && Array.isArray(cryptoData.data)) {
+        const btcItem = cryptoData.data.find(i => i && i.s && (i.s === 'BINANCE:BTCUSDT' || i.s.includes('BTCUSDT'))) || cryptoData.data[0];
+        if (btcItem && btcItem.d && btcItem.d.length >= 6) {
+          const close = parseFloat(btcItem.d[0]);
+          const chgPct = parseFloat(btcItem.d[1]);
+          const chgAbs = parseFloat(btcItem.d[2]);
+          const high = parseFloat(btcItem.d[3]);
+          const low = parseFloat(btcItem.d[4]);
+          const open = parseFloat(btcItem.d[5]);
+          if (!isNaN(close) && close > 0) {
+            tvMarketPricesCache.BTC = {
+              price: +close.toFixed(2),
+              change: +chgAbs.toFixed(2),
+              changePercent: +chgPct.toFixed(2),
+              high: +high.toFixed(2),
+              low: +low.toFixed(2),
+              open: +open.toFixed(2),
+              symbol: btcItem.s,
+              source: 'TRADINGVIEW_CRYPTO',
+              lastUpdated: Date.now()
+            };
+            hasTvBtc = true;
+          }
         }
       }
     }
 
-    // Phân tích Crypto Scanner
-    if (cryptoData && cryptoData.data && Array.isArray(cryptoData.data)) {
-      const btcItem = cryptoData.data.find(i => i && i.s && (i.s === 'BINANCE:BTCUSDT' || i.s.includes('BTCUSDT'))) || cryptoData.data[0];
-      if (btcItem && btcItem.d && btcItem.d.length >= 6) {
-        const close = parseFloat(btcItem.d[0]);
-        const chgPct = parseFloat(btcItem.d[1]);
-        const chgAbs = parseFloat(btcItem.d[2]);
-        const high = parseFloat(btcItem.d[3]);
-        const low = parseFloat(btcItem.d[4]);
-        const open = parseFloat(btcItem.d[5]);
-        if (!isNaN(close) && close > 0) {
-          tvMarketPricesCache.BTC = {
-            price: +close.toFixed(2),
-            change: +chgAbs.toFixed(2),
-            changePercent: +chgPct.toFixed(2),
-            high: +high.toFixed(2),
-            low: +low.toFixed(2),
-            open: +open.toFixed(2),
-            symbol: btcItem.s,
-            lastUpdated: now
-          };
-          hasTvBtc = true;
-        }
-      }
+    // 2. Chạy SONG SONG (Promise.all) Swissquote XAU/XAG Spot & Binance BTC cho mọi mã chưa cập nhật trong chu kỳ (~200ms)
+    const [liveGoldDirect, liveSilverDirect, liveBtcDirect] = await Promise.all([
+      hasTvGold ? Promise.resolve(null) : fetchGoldApiPriceDirect().catch(() => null),
+      hasTvSilver ? Promise.resolve(null) : fetchSilverApiPriceDirect().catch(() => null),
+      hasTvBtc ? Promise.resolve(null) : fetchBtcPriceDirect().catch(() => null)
+    ]);
+
+    const updatedAt = Date.now();
+
+    if (!hasTvGold && liveGoldDirect && liveGoldDirect.price > 0) {
+      tvMarketPricesCache.XAU = {
+        ...liveGoldDirect,
+        lastUpdated: updatedAt
+      };
+      tvGoldDataCache = tvMarketPricesCache.XAU;
     }
 
-    // 2. Dự phòng (Fallbacks) CHỈ KHI TradingView Scanner bị lỗi mạng/timeout
-    if (!hasTvGold) {
-      const liveGoldDirect = await fetchGoldApiPriceDirect().catch(() => null);
-      if (liveGoldDirect && liveGoldDirect.price > 0) {
-        const gPrice = typeof liveGoldDirect === 'object' ? liveGoldDirect.price : liveGoldDirect;
-        const prevOpen = (tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.open) || (typeof liveGoldDirect === 'object' && liveGoldDirect.open) || gPrice;
-        const prevHigh = Math.max((tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.high) || gPrice, gPrice);
-        const prevLow = Math.min((tvMarketPricesCache.XAU && tvMarketPricesCache.XAU.low) || gPrice, gPrice);
-        const chg = +(gPrice - prevOpen).toFixed(2);
-        const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
-        tvMarketPricesCache.XAU = {
-          price: +Number(gPrice).toFixed(2),
-          change: chg,
-          changePercent: chgPct,
-          high: +Number(prevHigh).toFixed(2),
-          low: +Number(prevLow).toFixed(2),
-          open: +Number(prevOpen).toFixed(2),
-          symbol: (typeof liveGoldDirect === 'object' && liveGoldDirect.symbol) || 'TVC:GOLD',
-          lastUpdated: now
-        };
-        tvGoldDataCache = tvMarketPricesCache.XAU;
-      }
+    if (!hasTvSilver && liveSilverDirect && liveSilverDirect.price > 0) {
+      tvMarketPricesCache.XAG = {
+        ...liveSilverDirect,
+        lastUpdated: updatedAt
+      };
     }
 
-    if (!hasTvSilver) {
-      const liveSilverDirect = await fetchSilverApiPriceDirect().catch(() => null);
-      if (liveSilverDirect && liveSilverDirect.price > 0) {
-        const sPrice = typeof liveSilverDirect === 'object' ? liveSilverDirect.price : liveSilverDirect;
-        const prevOpen = (tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.open) || (typeof liveSilverDirect === 'object' && liveSilverDirect.open) || sPrice;
-        const prevHigh = Math.max((tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.high) || sPrice, sPrice);
-        const prevLow = Math.min((tvMarketPricesCache.XAG && tvMarketPricesCache.XAG.low) || sPrice, sPrice);
-        const chg = +(sPrice - prevOpen).toFixed(2);
-        const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
-        tvMarketPricesCache.XAG = {
-          price: +Number(sPrice).toFixed(2),
-          change: chg,
-          changePercent: chgPct,
-          high: +Number(prevHigh).toFixed(2),
-          low: +Number(prevLow).toFixed(2),
-          open: +Number(prevOpen).toFixed(2),
-          symbol: (typeof liveSilverDirect === 'object' && liveSilverDirect.symbol) || 'TVC:SILVER',
-          lastUpdated: now
-        };
-      }
-    }
-
-    if (!hasTvBtc) {
-      const liveBtcDirect = await fetchBtcPriceDirect().catch(() => null);
-      if (liveBtcDirect && liveBtcDirect.price > 0) {
-        const bPrice = typeof liveBtcDirect === 'object' ? liveBtcDirect.price : liveBtcDirect;
-        const prevOpen = (tvMarketPricesCache.BTC && tvMarketPricesCache.BTC.open) || (typeof liveBtcDirect === 'object' && liveBtcDirect.open) || bPrice;
-        const prevHigh = Math.max((tvMarketPricesCache.BTC && tvMarketPricesCache.BTC.high) || bPrice, bPrice);
-        const prevLow = Math.min((tvMarketPricesCache.BTC && tvMarketPricesCache.BTC.low) || bPrice, bPrice);
-        const chg = +(bPrice - prevOpen).toFixed(2);
-        const chgPct = prevOpen > 0 ? +((chg / prevOpen) * 100).toFixed(2) : 0;
-        tvMarketPricesCache.BTC = {
-          price: +Number(bPrice).toFixed(2),
-          change: chg,
-          changePercent: chgPct,
-          high: +Number(prevHigh).toFixed(2),
-          low: +Number(prevLow).toFixed(2),
-          open: +Number(prevOpen).toFixed(2),
-          symbol: (typeof liveBtcDirect === 'object' && liveBtcDirect.symbol) || 'BINANCE:BTCUSDT',
-          lastUpdated: now
-        };
-      }
+    if (!hasTvBtc && liveBtcDirect && liveBtcDirect.price > 0) {
+      tvMarketPricesCache.BTC = {
+        ...liveBtcDirect,
+        lastUpdated: updatedAt
+      };
     }
   } catch(e) {}
   finally {
     isFetchingMarketPrices = false;
   }
 
-  tvMarketPricesCache.lastUpdated = now;
+  tvMarketPricesCache.lastUpdated = Date.now();
   return tvMarketPricesCache;
 }
 
@@ -4080,7 +4108,7 @@ const server = http.createServer(async (req, res) => {
     }));
   }
   else if (urlPath === '/api/market-prices') {
-    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1200)) {
+    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1800)) {
       fetchTradingViewAllPrices().catch(() => {});
     }
     const allPrices = tvMarketPricesCache;
@@ -4104,7 +4132,7 @@ const server = http.createServer(async (req, res) => {
     }));
   }
   else if (urlPath === '/api/live-gold-price') {
-    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1200)) {
+    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1800)) {
       fetchTradingViewAllPrices().catch(() => {});
     }
     const tvData = tvMarketPricesCache.XAU || tvGoldDataCache;
@@ -5127,14 +5155,21 @@ function startServerSignalEngine() {
         const pObj = allPrices[cfg.symKey];
         if (!pObj || !pObj.price || isNaN(pObj.price)) continue;
 
+        // 🛡️ Stale-Price Guard: Tuyệt đối không dùng giá bị treo quá 60 giây để phát tín hiệu hoặc quét SL/TP
+        const priceAgeMs = now - (pObj.lastUpdated || 0);
+        if (priceAgeMs > 60000) {
+          console.warn(`[StalePriceGuard] Bỏ qua quét tín hiệu ${cfg.key}: giá đã cũ ${Math.round(priceAgeMs / 1000)}s`);
+          continue;
+        }
+
         const price = Number(pObj.price);
         const high = Number(pObj.high || price);
         const low = Number(pObj.low || price);
 
         // Bảo vệ an toàn: Kiểm tra giá hợp lý, loại bỏ hoàn toàn giá bất thường hoặc cache cũ
-        if (cfg.key === 'xau' && (price < 3500 || price > 4500)) continue;
-        if (cfg.key === 'btc' && (price < 40000 || price > 120000)) continue;
-        if (cfg.key === 'xag' && (price < 25 || price > 65)) continue;
+        if (cfg.key === 'xau' && (price < 2500 || price > 5500)) continue;
+        if (cfg.key === 'btc' && (price < 30000 || price > 150000)) continue;
+        if (cfg.key === 'xag' && (price < 25 || price > 75)) continue;
 
         // Anti-Price-Spike Circuit Breaker: Ngăn chặn tuyệt đối các tick giá nhảy bất thường (glitch/cache cũ) gây kích hoạt SL oan
         if (serverPriceHistory[cfg.key] && serverPriceHistory[cfg.key].length > 0) {
@@ -5772,7 +5807,7 @@ function startServerSignalEngine() {
 
 startServerSignalEngine();
 
-// Zero-Latency SSE Realtime Price Engine: Tự động phát giá Live TradingView mỗi 800ms xuống toàn bộ Client
+// Zero-Latency SSE Realtime Price Engine: Tự động phát giá Live Spot mỗi 2s xuống toàn bộ Client
 let lastBroadcastPrices = { XAU: 0, BTC: 0, XAG: 0 };
 async function tickLivePriceBroadcaster() {
   try {
@@ -5782,7 +5817,7 @@ async function tickLivePriceBroadcaster() {
       const pBtc = prices.BTC?.price || 0;
       const pXag = prices.XAG?.price || 0;
 
-      // Chỉ broadcast khi giá có biến động thực sự (từng cent) để đảm bảo realtime zero-latency
+      // Chỉ broadcast khi giá có biến động thực sự (từng cent) để đảm bảo realtime mượt mà
       if (Math.abs(pXau - lastBroadcastPrices.XAU) >= 0.01 || Math.abs(pBtc - lastBroadcastPrices.BTC) >= 0.1 || Math.abs(pXag - lastBroadcastPrices.XAG) >= 0.005) {
         lastBroadcastPrices = { XAU: pXau, BTC: pBtc, XAG: pXag };
         if (Array.isArray(sseClients) && sseClients.length > 0) {
@@ -5795,7 +5830,8 @@ async function tickLivePriceBroadcaster() {
     }
   } catch(e) {}
 }
-setInterval(tickLivePriceBroadcaster, 1200); // 1200ms realtime tick stream
+setTimeout(tickLivePriceBroadcaster, 400);
+setInterval(tickLivePriceBroadcaster, 2000); // 2000ms nhịp ổn định chống rate-limit IP Render
 
 // SSE Heartbeat mỗi 20s để chống Cloudflare 524 Timeout
 setInterval(() => {
