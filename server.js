@@ -3331,18 +3331,18 @@ async function evaluateAssetMarketState(assetKey) {
       livePrice,
       mtfContext,
       newsGuard,
-      useClosedBar: false, // Bắt nhịp sóng nhỏ realtime trong nến, không chờ trễ 5 phút
+      useClosedBar: true, // Bắt buộc chờ nến M5 đóng cửa xác nhận, loại bỏ bẫy giật râu giữa nến
       waveType: 'SCALP'
     });
     
     const m5StructValid = analysis5m.structure && (
       analysis5m.direction === 'BUY'
-        ? (analysis5m.structure.label === 'HH/HL' || analysis5m.structure.bos === 'BOS_BULL' || analysis5m.score >= 80)
-        : (analysis5m.structure.label === 'LH/LL' || analysis5m.structure.bos === 'BOS_BEAR' || analysis5m.score >= 80)
+        ? (analysis5m.structure.label === 'HH/HL' || analysis5m.structure.bos === 'BOS_BULL')
+        : (analysis5m.structure.label === 'LH/LL' || analysis5m.structure.bos === 'BOS_BEAR')
     );
     const mtfAlignedOk = analysis5m.mtf && analysis5m.mtf.alignedCount >= 3 && !analysis5m.mtf.conflict;
 
-    if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 78 && mtfAlignedOk && m5StructValid) {
+    if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 82 && mtfAlignedOk && m5StructValid) {
       analysis = {
         ...analysis5m,
         waveType: 'SCALP',
@@ -5210,16 +5210,14 @@ function startServerSignalEngine() {
           const isScalp = trade.strategyType === 'scalp' || trade.waveType === 'SCALP';
           const tp1TargetDist = Math.abs((trade.tp1 || (isBuy ? trade.entry + 6.0 : trade.entry - 6.0)) - trade.entry);
 
-          // Phân định rõ ngưỡng kéo SL Hòa Vốn / SL Dương giữa 2 loại sóng:
-          // - SÓNG NHỎ (SCALP M5): Đi được 3.2 giá XAU (hoặc 65% tới TP1), dời SL về Entry + 0.8 giá (+8 pips) để bảo toàn thành quả nhanh gọn
-          // - SÓNG LỚN (TREND M15): Cần chạy đủ ít nhất 6.0 giá XAU (70% tới TP1), dời SL về Entry + 1.5 giá (+15 pips) tạo khoảng thở 4.5 giá cho nến retest
+          // Chỉ kéo SL Hòa Vốn khi giá đã đi được >= 80% quãng đường tới TP1 (để đủ không gian cho nhịp retest)
           const earlyBreakevenThreshold = isScalp
-            ? Math.min(tp1TargetDist * 0.65, (cfg.key === 'btc') ? 350 : (cfg.key === 'xag' ? 0.25 : 3.2))
-            : Math.min(tp1TargetDist * 0.70, (cfg.key === 'btc') ? 700 : (cfg.key === 'xag' ? 0.45 : 6.0));
+            ? Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 550 : (cfg.key === 'xag' ? 0.40 : 5.0))
+            : Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 900 : (cfg.key === 'xag' ? 0.60 : 7.5));
 
           const breakevenDelta = isScalp
-            ? ((cfg.key === 'btc') ? 80 : (cfg.key === 'xag' ? 0.08 : 0.8))
-            : ((cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 0.15 : 1.5));
+            ? ((cfg.key === 'btc') ? 100 : (cfg.key === 'xag' ? 0.08 : 1.0))
+            : ((cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 0.12 : 1.5));
 
           if (isBuy) {
             const profitDelta = price - trade.entry;
@@ -5433,12 +5431,12 @@ function startServerSignalEngine() {
             const tp1TargetDist = Math.abs(trade.entry - (trade.tp1 || (trade.entry - 6.0)));
 
             const earlyBreakevenThreshold = isScalp
-              ? Math.min(tp1TargetDist * 0.65, (cfg.key === 'btc') ? 350 : (cfg.key === 'xag' ? 0.25 : 3.2))
-              : Math.min(tp1TargetDist * 0.70, (cfg.key === 'btc') ? 700 : (cfg.key === 'xag' ? 0.45 : 6.0));
+              ? Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 550 : (cfg.key === 'xag' ? 0.40 : 5.0))
+              : Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 900 : (cfg.key === 'xag' ? 0.60 : 7.5));
 
             const breakevenDelta = isScalp
-              ? ((cfg.key === 'btc') ? 80 : (cfg.key === 'xag' ? 0.08 : 0.8))
-              : ((cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 0.15 : 1.5));
+              ? ((cfg.key === 'btc') ? 100 : (cfg.key === 'xag' ? 0.08 : 1.0))
+              : ((cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 0.12 : 1.5));
 
             // Tự động kéo SL Hòa vốn / SL Dương sớm khi lãi đạt ngưỡng
             if (!trade.hitTp1 && !trade.trailedToBreakeven && profitDelta >= earlyBreakevenThreshold) {
@@ -5686,53 +5684,62 @@ function startServerSignalEngine() {
           if (staleClosedInTier1) {
             saveJSON(SIGNALS_DB_FILE, signalsDB);
           }
-          if (activeTradesForAsset.length > 0) {
-            const unhedgedTrade = activeTradesForAsset.find(s => !s.hitTp1);
-            if (unhedgedTrade || activeTradesForAsset.length >= 2 || (serverActiveTrades[cfg.key] && !serverActiveTrades[cfg.key].hitTp1)) {
-              continue; // Đang có lệnh chưa đạt TP1, đứng ngoài bảo vệ vốn
-            }
+          if (activeTradesForAsset.length > 0 || serverActiveTrades[cfg.key]) {
+            continue; // 🛡️ Tối đa chỉ giữ 1 lệnh đang chạy cho mỗi mã tài sản (không nhồi lệnh chùm)
           }
 
           // 🛡️ TẦNG 2: COOLDOWN THỜI GIAN TRỰC TIẾP TRÊN DATABASE (Nguồn chân lý duy nhất)
-          // Tìm lệnh gần nhất của tài sản này trong signalsDB (kể cả đã đóng hoặc đang chạy)
           const latestSignalForAsset = signalsDB.find(s => s && s.asset === cfg.key);
           const lastTsMs = latestSignalForAsset && latestSignalForAsset.timestamp
             ? (latestSignalForAsset.timestamp > 2000000000 ? latestSignalForAsset.timestamp : latestSignalForAsset.timestamp * 1000)
             : (lastSignalTimes[cfg.key] || 0);
 
-          const sniperCooldown = (activeTradesForAsset.length > 0) ? 20 * 60 * 1000 : ((cfg.key === 'btc') ? 45 * 60 * 1000 : 25 * 60 * 1000);
-          if (now - lastTsMs < sniperCooldown) {
-            continue; // Chưa đủ thời gian giãn cách (25-45 phút), TUYỆT ĐỐI KHÔNG sinh lệnh lặp
+          const prevWasLoss = !!(latestSignalForAsset && (
+            latestSignalForAsset.winType === 'LOSS' ||
+            (latestSignalForAsset.status && latestSignalForAsset.status.includes('CẮT LỖ'))
+          ));
+
+          // Nếu lệnh trước vừa bị SL: nghỉ tối thiểu 35 phút trước khi cân nhắc bất kỳ tín hiệu mới nào;
+          // Nếu bình thường (đã chốt lãi/hòa): giãn cách chuẩn Sniper 40 phút (XAU/XAG) hoặc 60 phút (BTC)
+          const baseCooldown = prevWasLoss
+            ? (35 * 60 * 1000)
+            : ((cfg.key === 'btc') ? (60 * 60 * 1000) : (40 * 60 * 1000));
+          if (now - lastTsMs < baseCooldown) {
+            continue;
           }
 
-          // 🛡️ TẦNG 3: KHÓA VÙNG GIÁ (ZONE LOCK) — Chặn bẫy Sideway nén biên nếu giá quá gần lệnh trước (<45 phút)
-          if (latestSignalForAsset && latestSignalForAsset.price && (now - lastTsMs < 45 * 60 * 1000)) {
-            const minEntryDist = (cfg.key === 'btc') ? 400 : (cfg.key === 'xag' ? 0.35 : 4.0);
+          // 🛡️ TẦNG 3: KHÓA VÙNG GIÁ (ZONE LOCK) — Chặn vào trùng vùng giá vừa giao dịch trong 60 phút
+          if (latestSignalForAsset && latestSignalForAsset.price && (now - lastTsMs < 60 * 60 * 1000)) {
+            const minEntryDist = (cfg.key === 'btc') ? 550 : (cfg.key === 'xag' ? 0.45 : 5.5);
             const distFromLastEntry = Math.abs(price - latestSignalForAsset.price);
             if (distFromLastEntry < minEntryDist) {
               continue; // Quá gần điểm vào lệnh trước đó, đứng ngoài tránh bẫy chop sideway
             }
           }
 
-          // 🛡️ TẦNG 4: KHÓA TỨC THÌ TRONG BỘ NHỚ RAM NGAY TRƯỚC KHI GỌI PHÂN TÍCH ASYNC
-          lastSignalTimes[cfg.key] = now;
-
-          // HỆ THỐNG GIAO DỊCH EMA20 – EMA50 TOÀN DIỆN (HYBRID SNIPER v9.2)
+          // HỆ THỐNG GIAO DỊCH EMA20 – EMA50 TOÀN DIỆN (SNIPER PRO v9.5.4)
           await getServerOHLCBars(cfg.key, price);
 
           const stateRes = await evaluateAssetMarketState(cfg.key);
-            const analysis = stateRes && stateRes.analysis;
-            if (!analysis || !analysis.ready || !analysis.shouldEmit) {
-              continue; // Chưa đạt CONFIRMED (>=75 điểm), hoặc đang CHOP / SIDEWAY / Overextended -> Đứng ngoài bảo vệ vốn
-            }
+          const analysis = stateRes && stateRes.analysis;
+          if (!analysis || !analysis.ready || !analysis.shouldEmit) {
+            continue; // Chưa đạt chuẩn Sniper, hoặc đang CHOP / SIDEWAY / MIXED -> Đứng ngoài bảo vệ vốn
+          }
 
-            const sigType = analysis.direction;
-            const isBuy = sigType === 'BUY';
-            const entryPrice = +price.toFixed(cfg.key === 'btc' ? 0 : 2);
-            const tp1 = analysis.tp1;
-            const tp2 = analysis.tp2;
-            const tp3 = analysis.tp3;
-            const sl = analysis.sl;
+          const sigType = analysis.direction;
+
+          // 🛡️ TẦNG 4 (ANTI-REVENGE LOCK): Nếu lệnh trước vừa CẮT LỖ (SL), khóa 90 phút cho CÙNG CHIỀU vừa thua!
+          // Ngăn tuyệt đối việc EMA trễ lại bắn thêm lệnh BUY/SELL cùng chiều vào đúng nhịp thị trường đang đảo chiều
+          if (prevWasLoss && latestSignalForAsset.type === sigType && (now - lastTsMs < 90 * 60 * 1000)) {
+            continue;
+          }
+
+          const isBuy = sigType === 'BUY';
+          const entryPrice = +price.toFixed(cfg.key === 'btc' ? 0 : 2);
+          const tp1 = analysis.tp1;
+          const tp2 = analysis.tp2;
+          const tp3 = analysis.tp3;
+          const sl = analysis.sl;
 
             // Tạo mã sóng tự tăng chuẩn V8-xxxxx
             const newId = generateNextSignalId();

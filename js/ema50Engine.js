@@ -171,15 +171,15 @@
           key: 'btc',
           decimals: 0,
           defaultAtr: 280,
-          minD: 0.28,
-          minBoxWidth: 600,
-          minSl: 400,
-          maxSl: 800,
-          defaultSl: 550,
-          minTp1: 650,
-          minTp2: 1200,
-          minTp3: 2000,
-          maxStretchAtr: 1.85,
+          minD: 0.30,
+          minBoxWidth: 700,
+          minSl: isAsianSession ? 650 : 850,
+          maxSl: isAsianSession ? 1200 : 1600,
+          defaultSl: isAsianSession ? 750 : 950,
+          minTp1: isAsianSession ? 800 : 1100,
+          minTp2: isAsianSession ? 1500 : 2100,
+          minTp3: isAsianSession ? 2500 : 3400,
+          maxStretchAtr: 1.75,
           session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
           waveType: 'SCALP'
         };
@@ -190,13 +190,13 @@
         defaultAtr: 280,
         minD: 0.35,
         minBoxWidth: 1100,
-        minSl: isAsianSession ? 650 : 900,
-        maxSl: isAsianSession ? 1500 : 2200,
-        defaultSl: isAsianSession ? 900 : 1300,
-        minTp1: isAsianSession ? 850 : 1400,
-        minTp2: isAsianSession ? 1800 : 2800,
-        minTp3: isAsianSession ? 3200 : 4500,
-        maxStretchAtr: 1.85,
+        minSl: isAsianSession ? 850 : 1150,
+        maxSl: isAsianSession ? 1800 : 2500,
+        defaultSl: isAsianSession ? 1050 : 1450,
+        minTp1: isAsianSession ? 1100 : 1600,
+        minTp2: isAsianSession ? 2200 : 3200,
+        minTp3: isAsianSession ? 3600 : 5000,
+        maxStretchAtr: 1.75,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'TREND'
       };
@@ -206,16 +206,16 @@
         return {
           key: 'xag',
           decimals: 2,
-          defaultAtr: 0.22,
-          minD: 0.25,
-          minBoxWidth: 0.50,
-          minSl: 0.30,
-          maxSl: 0.60,
-          defaultSl: 0.40,
-          minTp1: 0.45,
-          minTp2: 0.90,
-          minTp3: 1.50,
-          maxStretchAtr: 1.85,
+          defaultAtr: 0.24,
+          minD: 0.28,
+          minBoxWidth: 0.55,
+          minSl: isAsianSession ? 0.40 : 0.50,
+          maxSl: isAsianSession ? 0.75 : 0.95,
+          defaultSl: isAsianSession ? 0.48 : 0.60,
+          minTp1: isAsianSession ? 0.55 : 0.70,
+          minTp2: isAsianSession ? 1.05 : 1.35,
+          minTp3: isAsianSession ? 1.75 : 2.25,
+          maxStretchAtr: 1.75,
           session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
           waveType: 'SCALP'
         };
@@ -223,16 +223,16 @@
       return {
         key: 'xag',
         decimals: 2,
-        defaultAtr: 0.22,
-        minD: 0.32,
-        minBoxWidth: 0.90,
-        minSl: isAsianSession ? 0.45 : 0.65,
-        maxSl: isAsianSession ? 0.95 : 1.35,
-        defaultSl: isAsianSession ? 0.60 : 0.85,
-        minTp1: isAsianSession ? 0.60 : 1.00,
-        minTp2: isAsianSession ? 1.30 : 2.00,
-        minTp3: isAsianSession ? 2.20 : 3.20,
-        maxStretchAtr: 1.85,
+        defaultAtr: 0.24,
+        minD: 0.34,
+        minBoxWidth: 0.95,
+        minSl: isAsianSession ? 0.55 : 0.75,
+        maxSl: isAsianSession ? 1.15 : 1.50,
+        defaultSl: isAsianSession ? 0.70 : 0.95,
+        minTp1: isAsianSession ? 0.75 : 1.10,
+        minTp2: isAsianSession ? 1.50 : 2.20,
+        minTp3: isAsianSession ? 2.50 : 3.50,
+        maxStretchAtr: 1.75,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'TREND'
       };
@@ -243,16 +243,16 @@
       return {
         key: 'xau',
         decimals: 2,
-        defaultAtr: 6.0,
-        minD: 0.28,
-        minBoxWidth: 6.0,
-        minSl: isAsianSession ? 3.0 : 3.8,
-        maxSl: isAsianSession ? 5.0 : 6.0,
-        defaultSl: isAsianSession ? 3.5 : 4.5,
-        minTp1: isAsianSession ? 4.5 : 5.5,
-        minTp2: isAsianSession ? 8.0 : 10.0,
-        minTp3: isAsianSession ? 14.0 : 18.0,
-        maxStretchAtr: 1.85,
+        defaultAtr: 7.5,
+        minD: 0.30,
+        minBoxWidth: 7.5,
+        minSl: isAsianSession ? 5.5 : 6.5,
+        maxSl: isAsianSession ? 8.5 : 10.5,
+        defaultSl: isAsianSession ? 6.0 : 7.5,
+        minTp1: isAsianSession ? 6.5 : 8.0,
+        minTp2: isAsianSession ? 12.0 : 15.0,
+        minTp3: isAsianSession ? 20.0 : 25.0,
+        maxStretchAtr: 1.75,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'SCALP'
       };
@@ -260,16 +260,16 @@
     return {
       key: 'xau',
       decimals: 2,
-      defaultAtr: 6.0,
-      minD: 0.35,
-      minBoxWidth: 12.0,
-      minSl: isAsianSession ? 5.5 : 7.0,
-      maxSl: isAsianSession ? 10.0 : 13.5,
-      defaultSl: isAsianSession ? 6.5 : 8.5,
-      minTp1: isAsianSession ? 7.5 : 10.0,
-      minTp2: isAsianSession ? 15.0 : 20.0,
-      minTp3: isAsianSession ? 25.0 : 32.0,
-      maxStretchAtr: 1.85,
+      defaultAtr: 7.5,
+      minD: 0.36,
+      minBoxWidth: 13.0,
+      minSl: isAsianSession ? 7.0 : 8.5,
+      maxSl: isAsianSession ? 12.0 : 15.0,
+      defaultSl: isAsianSession ? 8.0 : 10.0,
+      minTp1: isAsianSession ? 9.0 : 11.5,
+      minTp2: isAsianSession ? 18.0 : 22.0,
+      minTp3: isAsianSession ? 28.0 : 36.0,
+      maxStretchAtr: 1.75,
       session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
       waveType: 'TREND'
     };
@@ -732,14 +732,15 @@
     const activeGuardEma = (pullbackType === 'DEEP_EMA50_HEALTHY') ? ema50 : ema20;
     const liveConfirmsDir = rangeReversal
       ? true
-      : (dirIsBuy ? (livePrice > activeGuardEma - atr * 0.20) : (livePrice < activeGuardEma + atr * 0.20));
+      : (dirIsBuy ? (livePrice >= activeGuardEma - atr * 0.05) : (livePrice <= activeGuardEma + atr * 0.05));
 
     const dRatioOK = rangeReversal ? true : (dRatio >= assetCfg.minD);
 
-    // Kiểm tra cấu trúc sóng: Rõ ràng theo xu hướng hoặc khi điểm số cao (>= 80 CONFIRMED) cho phép tiếp diễn trend
+    // Bắt buộc cấu trúc sóng đúng chiều xu hướng (HH/HL hoặc BOS_BULL cho BUY; LH/LL hoặc BOS_BEAR cho SELL)
+    // Loại bỏ việc cho phép vào lệnh khi cấu trúc MIXED dễ dính đỉnh/đáy đảo chiều
     const structureValid = dirIsBuy
-      ? (structure.label === 'HH/HL' || structure.bos === 'BOS_BULL' || (finalScore >= 80 && structure.label !== 'LH/LL'))
-      : (structure.label === 'LH/LL' || structure.bos === 'BOS_BEAR' || (finalScore >= 80 && structure.label !== 'HH/HL'));
+      ? (structure.label === 'HH/HL' || structure.bos === 'BOS_BULL')
+      : (structure.label === 'LH/LL' || structure.bos === 'BOS_BEAR');
 
     // Chặn bắt dao rơi / cản sóng hồi: Khung M5 không được phép đi ngược xu hướng (ví dụ SELL nhưng nến M5 đang bật tăng BULL)
     const mtfM5Opposing = dirIsBuy
@@ -747,17 +748,19 @@
       : (best.mtf && best.mtf.tfs && best.mtf.tfs.m5 && best.mtf.tfs.m5.dir === 'BULL');
 
     const rsiFilterOK = dirIsBuy ? !isRsiOverbought : !isRsiOversold;
+    const minEmitScore = assetCfg.waveType === 'SCALP' ? 80 : 78;
 
     const trendEmitOK =
       !isChop &&
       (!isSideway || isBreakoutUp || isBreakoutDown) &&
-      finalScore >= 75 &&
+      finalScore >= minEmitScore &&
       !overextended &&
       rsiFilterOK &&
       dRatioOK &&
       best.crossGuardPassed &&
       best.breakdown.candleConfirm >= 8 &&
       best.breakdown.emaOrder >= 20 &&
+      !best.mtf.conflict &&
       !invalidationBroken &&
       liveConfirmsDir &&
       structureValid &&
@@ -769,26 +772,28 @@
       signalQualityState = 'WAIT';
     }
 
-    // Tính Stop Loss & TP theo Cấu trúc giá + khoảng đệm ATR (Section 11)
+    // Tính Stop Loss & TP theo Cấu trúc giá + đệm ATR động (tránh quét râu M5/M15)
     let slPrice, tp1Price, tp2Price, tp3Price, invalidationPrice;
+    const atrSlFloor = atr * (assetCfg.waveType === 'SCALP' ? 0.85 : 1.05);
+    const effectiveMinSl = Math.max(assetCfg.minSl, atrSlFloor);
 
     if (rangeReversal) {
-      const boxSlDist = Math.min(assetCfg.maxSl, Math.max(assetCfg.minSl, Math.abs(livePrice - rangeReversal.edge) + atr * 0.35));
+      const boxSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, Math.abs(livePrice - rangeReversal.edge) + atr * 0.35));
       slPrice = +(dirIsBuy ? livePrice - boxSlDist : livePrice + boxSlDist).toFixed(dec);
       invalidationPrice = +(rangeReversal.edge).toFixed(dec);
-      const boxTp1 = Math.max(assetCfg.minTp1 * 0.85, Math.abs(rangeReversal.target - livePrice));
+      const boxTp1 = Math.max(assetCfg.minTp1 * 0.9, boxSlDist * 1.15, Math.abs(rangeReversal.target - livePrice));
       tp1Price = +(dirIsBuy ? livePrice + boxTp1 : livePrice - boxTp1).toFixed(dec);
       tp2Price = +(dirIsBuy ? livePrice + boxTp1 * 1.6 : livePrice - boxTp1 * 1.6).toFixed(dec);
       tp3Price = +(dirIsBuy ? livePrice + boxTp1 * 2.4 : livePrice - boxTp1 * 2.4).toFixed(dec);
     } else if (dirIsBuy) {
       const structLow = structure.lastSwingLow || (ema50 - atr * 0.8);
       const rawSlDist = (livePrice - structLow) + atr * 0.35;
-      const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(assetCfg.minSl, rawSlDist));
+      const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, rawSlDist));
       slPrice = +(livePrice - clampedSlDist).toFixed(dec);
       invalidationPrice = +(structLow).toFixed(dec);
 
-      // Tối ưu tỷ lệ TP1 (1.05 - 1.15x R) để đảm bảo tỷ lệ cắn TP1 > 85%, TP2 = 2.0x R, TP3 = 3.2x R
-      const tp1Dist = Math.max(assetCfg.minTp1, clampedSlDist * 1.05);
+      // R:R tối thiểu 1.15:1 ở TP1, 2.0x ở TP2, 3.2x ở TP3
+      const tp1Dist = Math.max(assetCfg.minTp1, clampedSlDist * 1.15);
       const tp2Dist = Math.max(assetCfg.minTp2, clampedSlDist * 2.0);
       const tp3Dist = Math.max(assetCfg.minTp3, clampedSlDist * 3.2);
       tp1Price = +(livePrice + tp1Dist).toFixed(dec);
@@ -797,12 +802,11 @@
     } else {
       const structHigh = structure.lastSwingHigh || (ema50 + atr * 0.8);
       const rawSlDist = (structHigh - livePrice) + atr * 0.35;
-      const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(assetCfg.minSl, rawSlDist));
+      const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, rawSlDist));
       slPrice = +(livePrice + clampedSlDist).toFixed(dec);
       invalidationPrice = +(structHigh).toFixed(dec);
 
-      // Tối ưu tỷ lệ TP1 (1.05 - 1.15x R) để đảm bảo tỷ lệ cắn TP1 > 85%, TP2 = 2.0x R, TP3 = 3.2x R
-      const tp1Dist = Math.max(assetCfg.minTp1, clampedSlDist * 1.05);
+      const tp1Dist = Math.max(assetCfg.minTp1, clampedSlDist * 1.15);
       const tp2Dist = Math.max(assetCfg.minTp2, clampedSlDist * 2.0);
       const tp3Dist = Math.max(assetCfg.minTp3, clampedSlDist * 3.2);
       tp1Price = +(livePrice - tp1Dist).toFixed(dec);
@@ -819,10 +823,12 @@
     if (overextended) blockReasons.push(`Giá cách EMA20 quá xa (${stretchATR}x ATR > ${assetCfg.maxStretchAtr}x) -> Chặn đu đỉnh/đáy`);
     if (!best.crossGuardPassed && !rangeReversal) blockReasons.push('Giao cắt EMA20/50 chưa qua kiểm chứng 5 bước');
     if (best.breakdown.candleConfirm < 8 && !rangeReversal) blockReasons.push('Chờ nến đóng xác nhận rõ ràng');
+    if (!structureValid && !rangeReversal) blockReasons.push(`Cấu trúc sóng (${structure.label}) chưa rõ ${dirIsBuy ? 'HH/HL' : 'LH/LL'}`);
     if (invalidationBroken && !rangeReversal) blockReasons.push(`Đã phá cấu trúc vô hiệu hóa tại $${invalidationPrice}`);
     if (!liveConfirmsDir) blockReasons.push(`Giá live ($${livePrice.toFixed(dec)}) chưa giữ vững đúng phía EMA bảo vệ ($${activeGuardEma.toFixed(dec)})`);
     if (best.mtf.conflict && !rangeReversal) blockReasons.push(`Xung đột đa khung (${best.mtf.summary})`);
-    if (finalScore < 75) blockReasons.push(`Điểm chất lượng ${finalScore}/100 (< 75 CONFIRMED)`);
+    if (mtfM5Opposing && !rangeReversal) blockReasons.push(`Khung M5 đang đi ngược hướng (${best.mtf.summary})`);
+    if (finalScore < minEmitScore) blockReasons.push(`Điểm chất lượng ${finalScore}/100 (< ${minEmitScore} SNIPER)`);
 
     const reasonText = shouldEmit
       ? (rangeReversal
