@@ -5107,11 +5107,21 @@ function startServerSignalEngine() {
         const runTs = (running.timestamp ? (running.timestamp > 2000000000 ? running.timestamp : running.timestamp * 1000) : now);
         const tradeAgeMs = now - runTs;
         const isSwing = running.strategyType === 'swing' || (running.strategy && running.strategy.toUpperCase().includes('SWING'));
-        const maxAgeMs = isSwing ? (48 * 60 * 60 * 1000) : (4 * 60 * 60 * 1000);
+        const maxAgeMs = isSwing ? (48 * 60 * 60 * 1000) : (8 * 60 * 60 * 1000);
         if (tradeAgeMs > maxAgeMs) {
-          running.hitTp1 = true;
-          running.winType = 'TP1';
-          running.status = (assetKey === 'btc') ? 'TP1 +1,200 ✓' : (assetKey === 'xag' ? 'TP1 +80 pips ✓' : 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️');
+          if (running.hitTp3) {
+            running.winType = 'TP3';
+          } else if (running.hitTp2) {
+            running.winType = 'TP2';
+          } else if (running.hitTp1) {
+            running.winType = 'TP1';
+            running.status = (assetKey === 'btc') ? 'TP1 +1,200 ✓' : (assetKey === 'xag' ? 'TP1 +80 pips ✓' : 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️');
+          } else {
+            running.winType = 'BE';
+            running.status = 'CHỐT ĐÓNG PHIÊN (LÃI/HÒA) 🛡️';
+            running.pnlPips = running.pnlPips || 0;
+            running.pnlUsd = running.pnlUsd || 0;
+          }
           cleanedStaleOnBoot = true;
         } else if (!newestActive) {
           newestActive = running;
@@ -5152,7 +5162,7 @@ function startServerSignalEngine() {
     if (isEvaluatingServerSignal) return; // 🛡️ MUTEX LOCK: Ngăn chặn tuyệt đối 2 tiến trình quét chạy song song gây sinh lệnh lặp
     isEvaluatingServerSignal = true;
     try {
-      if (!isTradingHoursActive()) return; // 🛑 Ban đêm (0h - 6h sáng): Không phát tín hiệu để người dùng nghỉ ngơi
+      const tradingOpenNow = isTradingHoursActive(); // 🛑 Ban đêm (0h - 6h sáng): Không MỞ LỆNH MỚI, nhưng vẫn theo dõi TP/SL cho lệnh đang mở
 
       const allPrices = await fetchTradingViewAllPrices();
       if (!allPrices) return;
@@ -5642,29 +5652,42 @@ function startServerSignalEngine() {
             }
           }
 
-          // Giải phóng vị thế nếu đã đóng hoặc nếu lệnh chạy quá 180 phút (3 tiếng) thì tự động bảo toàn
-          if (trade && (now - trade.startTime > 180 * 60 * 1000)) {
+          // Giải phóng vị thế nếu lệnh chạy quá 480 phút (8 tiếng) theo đúng giá thị trường thực tế (không cộng TP1 ảo)
+          if (trade && (now - trade.startTime > 480 * 60 * 1000)) {
             const sig = signalsDB.find(s => s && s.id === trade.id);
-            const bPips = (cfg.key === 'btc') ? 120 : (cfg.key === 'xag' ? 80 : 100);
-            const bUsd = (cfg.key === 'btc') ? 1200 : (cfg.key === 'xag' ? 4000 : 1000);
+            const rawDiff = trade.type === 'BUY' ? (price - trade.entry) : (trade.entry - price);
+            const realPips = cfg.key === 'btc' ? Math.round(rawDiff / 10) : (cfg.key === 'xag' ? Math.round(rawDiff * 100) : Math.round(rawDiff * 10));
+            const realUsd = cfg.key === 'btc' ? Math.round(realPips * 10) : (cfg.key === 'xag' ? Math.round(realPips * 50) : Math.round(realPips * 10));
+            const finalStatus = trade.hitTp3
+              ? ((cfg.key === 'btc') ? 'TP3 +4,000 (Trọn Sóng 🎯)' : (cfg.key === 'xag' ? 'TP3 +280 pips (Trọn Sóng 🎯)' : 'TP3 +30 (Trọn Sóng 🎯)'))
+              : (trade.hitTp2
+                ? ((cfg.key === 'btc') ? 'TP2 +2,500 ✓' : (cfg.key === 'xag' ? 'TP2 +160 pips ✓' : 'TP2 +20 ✓'))
+                : (trade.hitTp1
+                  ? ((cfg.key === 'btc') ? 'TP1 +1,200 ✓' : (cfg.key === 'xag' ? 'TP1 +80 pips ✓' : 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️'))
+                  : (realPips >= 0 ? 'CHỐT ĐÓNG PHIÊN (LÃI/HÒA) 🛡️' : 'CẮT LỖ AN TOÀN (ĐÓNG PHIÊN)')));
+            const finalWinType = trade.hitTp3 ? 'TP3' : (trade.hitTp2 ? 'TP2' : (trade.hitTp1 ? 'TP1' : (realPips >= 0 ? 'BE' : 'LOSS')));
+            const hasHitTp = !!(trade.hitTp1 || trade.hitTp2 || trade.hitTp3);
             if (sig) {
-              sig.winType = 'TP1';
-              sig.status = (cfg.key === 'btc') ? 'TP1 +1,200 ✓' : (cfg.key === 'xag' ? 'TP1 +80 pips ✓' : 'TP1 +10 ✓ (Kéo SL Dương)');
-              sig.pnlPips = bPips;
-              sig.pnlUsd = bUsd;
+              sig.winType = finalWinType;
+              sig.status = finalStatus;
+              sig.pnlPips = hasHitTp ? (sig.pnlPips || realPips) : realPips;
+              sig.pnlUsd = hasHitTp ? (sig.pnlUsd || realUsd) : realUsd;
               saveJSON(SIGNALS_DB_FILE, signalsDB);
             }
             const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
             if (sSig) {
-              sSig.winType = 'TP1';
-              sSig.status = (cfg.key === 'btc') ? 'TP1 +1,200 ✓' : (cfg.key === 'xag' ? 'TP1 +80 pips ✓' : 'TP1 +10 ✓ (Kéo SL Dương)');
-              sSig.pnlPips = bPips;
-              sSig.pnlUsd = bUsd;
+              sSig.winType = finalWinType;
+              sSig.status = finalStatus;
+              sSig.pnlPips = hasHitTp ? (sSig.pnlPips || realPips) : realPips;
+              sSig.pnlUsd = hasHitTp ? (sSig.pnlUsd || realUsd) : realUsd;
               saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
             }
             serverActiveTrades[cfg.key] = null;
           }
         } else {
+          if (!tradingOpenNow) {
+            continue; // 🛑 Ban đêm (0h - 6h sáng): Không mở thêm lệnh mới
+          }
           // 🛡️ TẦNG 1: CHẶN LỆNH ĐANG CHẠY — Nếu tài sản đang có lệnh mở hợp lệ mà chưa đạt TP1, TUYỆT ĐỐI không mở thêm
           let staleClosedInTier1 = false;
           const activeTradesForAsset = signalsDB.filter(s => {
@@ -5673,9 +5696,19 @@ function startServerSignalEngine() {
             const isSw = s.strategyType === 'swing' || (s.strategy && s.strategy.toUpperCase().includes('SWING'));
             const maxAge = isSw ? (48 * 60 * 60 * 1000) : (12 * 60 * 60 * 1000);
             if (now - sTsMs > maxAge) {
-              s.hitTp1 = true;
-              s.winType = 'TP1';
-              s.status = (cfg.key === 'btc') ? 'TP1 +1,200 ✓' : (cfg.key === 'xag' ? 'TP1 +80 pips ✓' : 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️');
+              const ePrice = Number(s.price || s.entryPrice || price);
+              const diff = s.type === 'BUY' ? (price - ePrice) : (ePrice - price);
+              const rPips = cfg.key === 'btc' ? Math.round(diff / 10) : (cfg.key === 'xag' ? Math.round(diff * 100) : Math.round(diff * 10));
+              const rUsd = cfg.key === 'btc' ? Math.round(rPips * 10) : (cfg.key === 'xag' ? Math.round(rPips * 50) : Math.round(rPips * 10));
+              if (s.hitTp3) { s.winType = 'TP3'; }
+              else if (s.hitTp2) { s.winType = 'TP2'; }
+              else if (s.hitTp1) { s.winType = 'TP1'; s.status = (cfg.key === 'btc') ? 'TP1 +1,200 ✓' : (cfg.key === 'xag' ? 'TP1 +80 pips ✓' : 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️'); }
+              else {
+                s.winType = rPips >= 0 ? 'BE' : 'LOSS';
+                s.status = rPips >= 0 ? 'CHỐT ĐÓNG PHIÊN (LÃI/HÒA) 🛡️' : 'CẮT LỖ AN TOÀN (ĐÓNG PHIÊN)';
+                s.pnlPips = rPips;
+                s.pnlUsd = rUsd;
+              }
               staleClosedInTier1 = true;
               return false;
             }

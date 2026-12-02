@@ -2140,6 +2140,7 @@ class SignalEngine {
             if (sSig.tp2 !== undefined && sSig.tp2 !== lSig.tp2) { lSig.tp2 = sSig.tp2; sigChanged = true; }
             if (sSig.tp3 !== undefined && sSig.tp3 !== lSig.tp3) { lSig.tp3 = sSig.tp3; sigChanged = true; }
             if (sSig.status && sSig.status !== lSig.status) { lSig.status = sSig.status; sigChanged = true; }
+            if (sSig.reason && sSig.reason !== lSig.reason) { lSig.reason = sSig.reason; sigChanged = true; }
             if (sSig.strategy && sSig.strategy !== lSig.strategy) { lSig.strategy = sSig.strategy; sigChanged = true; }
             if (sSig.strategyType && sSig.strategyType !== lSig.strategyType) { lSig.strategyType = sSig.strategyType; sigChanged = true; }
             if (sSig.hitTp1 !== undefined && sSig.hitTp1 !== lSig.hitTp1) { lSig.hitTp1 = sSig.hitTp1; sigChanged = true; }

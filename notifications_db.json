@@ -1,1 +1,1247 @@
-[{"id":"NOTIF-1796229904351-kg69","category":"SIGNAL","title":"🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (85/100): BUY XAU/USD","body":"🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $3642.04. TP1: 3656.22, SL: 3628.54","timestamp":"2026-12-02T16:45:04.351Z","data":{}},{"id":"NOTIF-1796229683843-43cn","category":"TREND","title":"[23:41] 🤖 XU HƯỚNG XAU/USD: $3641.05 — PULLBACK","body":"⏰ Cập nhật lúc: 23:41 (GMT+7)\n📍 Giá ghi nhận: $3641.05 | Trạng thái: PULLBACK (Hồi nông EMA20)\n🚧 Mốc cản Kháng cự: R1 $3661.91 | 🛡️ Mốc cản Hỗ trợ: S1 $3632.21\n🎯 Điểm chất lượng: 83/100 | MTF: H1↑ M30↑ M15↑ M5→\n₿ BTC/USD: $59,556 • PULLBACK (88/100)\n🥈 XAG/USD: $44.10 • PULLBACK (93/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!","timestamp":"2026-12-02T16:41:23.843Z","data":{"price":3641.05,"ema20":3640.53,"ema50":3627.76,"atr":9.89,"r1":"3661.91","s1":"3632.21","score":83,"marketState":"PULLBACK"}},{"id":"NOTIF-1796229683510-u6u4","category":"NEWS","title":"📰 TIN TỨC KINH TẾ SẮP RA (17h49p nữa) — GOLD WAVE","body":"Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3640.74):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!","timestamp":"2026-12-02T16:41:23.510Z","data":{"topNews":[{"eventId":"TV-US-1001676910601","event_key":"InvestingAdapter-US-2026-12-03-challengerjobcuts","id":"TV-US-1001676910601","source":"Investing.com Adapter","country":"US","currency":"USD","title":"Challenger Job Cuts","title_vn":"Challenger Job Cuts","eventName":"Challenger Job Cuts","eventNameVn":"Challenger Job Cuts","eventTimeUTC":"2026-12-03T10:30:00.000Z","eventTimeVietnam":"17:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"17:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"43.994K","status":"UPCOMING","timestamp":1796293800000,"sourceUrl":"https://www.challengergray.com","lastUpdated":"2026-12-02T16:39:25.269Z","fetched_at":"2026-12-02T16:39:25.269Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084101","event_key":"InvestingAdapter-US-2026-12-03-usdabeefnetexportsales","id":"TV-US-1001693084101","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Net Export Sales","title_vn":"USDA Beef Net Export Sales","eventName":"USDA Beef Net Export Sales","eventNameVn":"USDA Beef Net Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"4.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T16:39:25.269Z","fetched_at":"2026-12-02T16:39:25.269Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084102","event_key":"InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales","id":"TV-US-1001693084102","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Gross Export Sales","title_vn":"USDA Beef Gross Export Sales","eventName":"USDA Beef Gross Export Sales","eventNameVn":"USDA Beef Gross Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"6.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T16:39:25.269Z","fetched_at":"2026-12-02T16:39:25.269Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}}],"goldPrice":"3640.74"}},{"id":"NOTIF-1796229378639-l5yg","category":"SIGNAL","title":"🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (88/100): SELL BTC/USD","body":"🔔 PULLBACK (Hồi sâu EMA50 — Khỏe) | Vào SELL tại $59552. TP1: 58152, SL: 60452","timestamp":"2026-12-02T16:36:18.639Z","data":{}},{"id":"NOTIF-1796228668526-1dtx","category":"SIGNAL","title":"🛡️ CHỐT LÃI TP1 / SL DƯƠNG: MUA XAU/USD","body":"🛡️ Lệnh MUA chạm SL dời tại $3643.65. Khóa chặt an toàn (+50 pips / +$500 USD)!","timestamp":"2026-12-02T16:24:28.526Z","data":{}},{"id":"NOTIF-1796228483870-666t","category":"TREND","title":"[23:21] 🤖 XU HƯỚNG XAU/USD: $3645.06 — UPTREND","body":"⏰ Cập nhật lúc: 23:21 (GMT+7)\n📍 Giá ghi nhận: $3645.06 | Trạng thái: UPTREND (Xu hướng tăng)\n🚧 Mốc cản Kháng cự: R1 $3662.66 | 🛡️ Mốc cản Hỗ trợ: S1 $3632.96\n🎯 Điểm chất lượng: 83/100 | MTF: H1↑ M30↑ M15↑ M5→\n₿ BTC/USD: $59,633 • PULLBACK (75/100)\n🥈 XAG/USD: $44.15 • UPTREND (97/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!","timestamp":"2026-12-02T16:21:23.870Z","data":{"price":3645.06,"ema20":3641.29,"ema50":3628,"atr":10.13,"r1":"3662.66","s1":"3632.96","score":83,"marketState":"UPTREND"}},{"id":"NOTIF-1796228483513-qo25","category":"NEWS","title":"📰 TIN TỨC KINH TẾ SẮP RA (18h9p nữa) — GOLD WAVE","body":"Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3646.11):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!","timestamp":"2026-12-02T16:21:23.513Z","data":{"topNews":[{"eventId":"TV-US-1001676910601","event_key":"InvestingAdapter-US-2026-12-03-challengerjobcuts","id":"TV-US-1001676910601","source":"Investing.com Adapter","country":"US","currency":"USD","title":"Challenger Job Cuts","title_vn":"Challenger Job Cuts","eventName":"Challenger Job Cuts","eventNameVn":"Challenger Job Cuts","eventTimeUTC":"2026-12-03T10:30:00.000Z","eventTimeVietnam":"17:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"17:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"43.994K","status":"UPCOMING","timestamp":1796293800000,"sourceUrl":"https://www.challengergray.com","lastUpdated":"2026-12-02T16:18:25.371Z","fetched_at":"2026-12-02T16:18:25.371Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084101","event_key":"InvestingAdapter-US-2026-12-03-usdabeefnetexportsales","id":"TV-US-1001693084101","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Net Export Sales","title_vn":"USDA Beef Net Export Sales","eventName":"USDA Beef Net Export Sales","eventNameVn":"USDA Beef Net Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"4.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T16:18:25.371Z","fetched_at":"2026-12-02T16:18:25.371Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ l��nh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084102","event_key":"InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales","id":"TV-US-1001693084102","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Gross Export Sales","title_vn":"USDA Beef Gross Export Sales","eventName":"USDA Beef Gross Export Sales","eventNameVn":"USDA Beef Gross Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"6.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T16:18:25.372Z","fetched_at":"2026-12-02T16:18:25.372Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}}],"goldPrice":"3646.11"}},{"id":"NOTIF-1796227283662-1bda","category":"TREND","title":"[23:01] 🤖 XU HƯỚNG XAU/USD: $3649.57 — PULLBACK","body":"⏰ Cập nhật lúc: 23:01 (GMT+7)\n📍 Giá ghi nhận: $3649.57 | Trạng thái: PULLBACK (Hồi nông EMA20)\n🚧 Mốc cản Kháng cự: R1 $3669.27 | 🛡️ Mốc cản Hỗ trợ: S1 $3633.47\n🎯 Điểm chất lượng: 82/100 | MTF: H1↑ M30↑ M15↑ M5↑\n₿ BTC/USD: $59,613 • PULLBACK (76/100)\n🥈 XAG/USD: $44.31 • UPTREND (86/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!","timestamp":"2026-12-02T16:01:23.662Z","data":{"price":3649.57,"ema20":3647.16,"ema50":3633.77,"atr":10.39,"r1":"3669.27","s1":"3633.47","score":82,"marketState":"PULLBACK"}},{"id":"NOTIF-1796227283509-kja8","category":"NEWS","title":"📰 TIN TỨC KINH TẾ SẮP RA (18h29p nữa) — GOLD WAVE","body":"Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3649.57):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!","timestamp":"2026-12-02T16:01:23.509Z","data":{"topNews":[{"eventId":"TV-US-1001676910601","event_key":"InvestingAdapter-US-2026-12-03-challengerjobcuts","id":"TV-US-1001676910601","source":"Investing.com Adapter","country":"US","currency":"USD","title":"Challenger Job Cuts","title_vn":"Challenger Job Cuts","eventName":"Challenger Job Cuts","eventNameVn":"Challenger Job Cuts","eventTimeUTC":"2026-12-03T10:30:00.000Z","eventTimeVietnam":"17:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"17:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"43.994K","status":"UPCOMING","timestamp":1796293800000,"sourceUrl":"https://www.challengergray.com","lastUpdated":"2026-12-02T16:00:25.371Z","fetched_at":"2026-12-02T16:00:25.371Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084101","event_key":"InvestingAdapter-US-2026-12-03-usdabeefnetexportsales","id":"TV-US-1001693084101","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Net Export Sales","title_vn":"USDA Beef Net Export Sales","eventName":"USDA Beef Net Export Sales","eventNameVn":"USDA Beef Net Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"4.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T16:00:25.371Z","fetched_at":"2026-12-02T16:00:25.371Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084102","event_key":"InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales","id":"TV-US-1001693084102","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Gross Export Sales","title_vn":"USDA Beef Gross Export Sales","eventName":"USDA Beef Gross Export Sales","eventNameVn":"USDA Beef Gross Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"6.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T16:00:25.372Z","fetched_at":"2026-12-02T16:00:25.372Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}}],"goldPrice":"3649.57"}},{"id":"NOTIF-1796227228409-3z16","category":"SIGNAL","title":"🎯 ĐẠT TP1 ➔ KÉO SL DƯƠNG (GỒNG TP2 🚀): MUA XAU/USD","body":"✅ Lệnh MUA tại $3639.74 (Sóng Lớn M15) đã ĐẠT TP1 tại $3650.18 (+100 pips)! Hệ thống đã dời SL lên $3643.74 để bảo toàn lãi và tiếp tục gồng lệnh tới TP2!","timestamp":"2026-12-02T16:00:28.409Z","data":{}},{"id":"NOTIF-1796227198382-shj2","category":"SIGNAL","title":"🛡️ CHỐT HÒA VỐN / SL DƯƠNG: BÁN BTC/USD","body":"🛡️ Lệnh BÁN chạm SL dời tại $59730.01. Bảo toàn vốn an toàn (+15 pips / +$150 USD)!","timestamp":"2026-12-02T15:59:58.382Z","data":{}},{"id":"NOTIF-1796226304054-jq21","category":"SIGNAL","title":"🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (86/100): BUY XAG/USD","body":"🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $44.23. TP1: 45.23, SL: 43.44","timestamp":"2026-12-02T15:45:04.054Z","data":{}},{"id":"NOTIF-1796226133279-q51r","category":"SIGNAL","title":"🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: MUA XAU/USD","body":"✅ Lệnh MUA tại $3639.74 (Sóng Lớn M15) đã có lãi +6.4 giá (+64 pips). Đã tự động dời SL về $3641.24 an toàn tuyệt đối!","timestamp":"2026-12-02T15:42:13.279Z","data":{}},{"id":"NOTIF-1796226083826-kdfp","category":"TREND","title":"[22:41] 🤖 XU HƯỚNG XAU/USD: $3643.95 — PULLBACK","body":"⏰ Cập nhật lúc: 22:41 (GMT+7)\n📍 Giá ghi nhận: $3643.95 | Trạng thái: PULLBACK (Hồi nông EMA20)\n🚧 Mốc cản Kháng cự: R1 $3685.28 | 🛡️ Mốc cản Hỗ trợ: S1 $3635.08\n🎯 Điểm chất lượng: 76/100 | MTF: H1↑ M30↑ M15↑ M5→\n₿ BTC/USD: $59,329 • PULLBACK (90/100)\n🥈 XAG/USD: $44.19 • PULLBACK (67/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!","timestamp":"2026-12-02T15:41:23.826Z","data":{"price":3643.95,"ema20":3647.97,"ema50":3633.97,"atr":10.77,"r1":"3685.28","s1":"3635.08","score":76,"marketState":"PULLBACK"}},{"id":"NOTIF-1796226083508-grr7","category":"NEWS","title":"📰 TIN TỨC KINH TẾ SẮP RA (18h49p nữa) — GOLD WAVE","body":"Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3644.49):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!","timestamp":"2026-12-02T15:41:23.508Z","data":{"topNews":[{"eventId":"TV-US-1001676910601","event_key":"InvestingAdapter-US-2026-12-03-challengerjobcuts","id":"TV-US-1001676910601","source":"Investing.com Adapter","country":"US","currency":"USD","title":"Challenger Job Cuts","title_vn":"Challenger Job Cuts","eventName":"Challenger Job Cuts","eventNameVn":"Challenger Job Cuts","eventTimeUTC":"2026-12-03T10:30:00.000Z","eventTimeVietnam":"17:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"17:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"43.994K","status":"UPCOMING","timestamp":1796293800000,"sourceUrl":"https://www.challengergray.com","lastUpdated":"2026-12-02T15:39:25.271Z","fetched_at":"2026-12-02T15:39:25.271Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084101","event_key":"InvestingAdapter-US-2026-12-03-usdabeefnetexportsales","id":"TV-US-1001693084101","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Net Export Sales","title_vn":"USDA Beef Net Export Sales","eventName":"USDA Beef Net Export Sales","eventNameVn":"USDA Beef Net Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"4.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T15:39:25.271Z","fetched_at":"2026-12-02T15:39:25.271Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001693084102","event_key":"InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales","id":"TV-US-1001693084102","source":"Investing.com Adapter","country":"US","currency":"USD","title":"USDA Beef Gross Export Sales","title_vn":"USDA Beef Gross Export Sales","eventName":"USDA Beef Gross Export Sales","eventNameVn":"USDA Beef Gross Export Sales","eventTimeUTC":"2026-12-03T13:30:00.000Z","eventTimeVietnam":"20:30","eventDate":"2026-12-03","dateStr":"2026-12-03","dateLabel":"Ngày mai","time":"20:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"6.9K","status":"UPCOMING","timestamp":1796304600000,"sourceUrl":"https://www.usda.gov/","lastUpdated":"2026-12-02T15:39:25.272Z","fetched_at":"2026-12-02T15:39:25.272Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}}],"goldPrice":"3644.49"}},{"id":"NOTIF-1796225631672-j3bl","category":"SIGNAL","title":"🛡️ MA WAVE V8: ĐÃ KÉO SL DƯƠNG / HÒA VỐN (XAU/USD)","body":"🛡️ XAU/USD Lệnh #V8-02336 (BUY) đã có lãi >= 5 giá. Đã dời SL lên $3640.24 bảo toàn vốn an toàn!","timestamp":"2026-12-02T15:33:51.672Z","data":{"id":"V8-02336","type":"BUY","pair":"XAU/USD","statusType":"TRAILED_SL","triggerPrice":3643.44,"sl":3640.24,"pnlPips":0,"pnlUsd":0}},{"id":"NOTIF-1796225508236-ufc4","category":"SIGNAL","title":"🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (95/100): BUY XAU/USD","body":"🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $3639.74. TP1: 3649.74, SL: 3631.94","timestamp":"2026-12-02T15:31:48.236Z","data":{}},{"id":"NOTIF-1796225283205-757k","category":"SIGNAL","title":"🛑 NGỪNG LỆNH MUA (THOÁT LỆNH AN TOÀN)","body":"⚠️ Giá chạm mốc cắt lỗ $44.09. Chú ý thoát lệnh bảo toàn vốn.","timestamp":"2026-12-02T15:28:03.205Z","data":{}},{"id":"NOTIF-1796224883865-u5yv","category":"TREND","title":"[22:21] 🤖 XU HƯỚNG XAU/USD: $3647.64 — UPTREND","body":"⏰ Cập nhật lúc: 22:21 (GMT+7)\n📍 Giá ghi nhận: $3647.64 | Trạng thái: UPTREND (Xu hướng tăng)\n🚧 Mốc cản Kháng cự: R1 $3673.84 | 🛡️ Mốc cản Hỗ trợ: S1 $3623.64\n🎯 Điểm chất lượng: 89/100 | MTF: H1↑ M30↑ M15↑ M5↑\n₿ BTC/USD: $59,160 • DOWNTREND (64/100)\n🥈 XAG/USD: $44.35 • UPTREND (78/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!","timestamp":"2026-12-02T15:21:23.865Z","data":{"price":3647.64,"ema20":3637.03,"ema50":3622.16,"atr":10.07,"r1":"3673.84","s1":"3623.64","score":89,"marketState":"UPTREND"}},{"id":"NOTIF-1796224883670-agpx","category":"SIGNAL","title":"🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: BÁN BTC/USD","body":"✅ Lệnh BÁN tại $59874.00 (Sóng Lớn M15) đã có lãi +714.0 giá (+7140 pips). Đã tự động dời SL về $59724.00 an toàn tuyệt đối!","timestamp":"2026-12-02T15:21:23.670Z","data":{}},{"id":"NOTIF-1796224883509-1gjf","category":"NEWS","title":"📰 TIN TỨC KINH TẾ SẮP RA (9 phút nữa) — GOLD WAVE","body":"Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3648.20):\n• 22:30: EIA Ethanol Production (🟡 CAM)\n• 22:30: EIA Ethanol Stocks (🟡 CAM)\n• 22:30: EIA Cushing Crude Oil Stocks Change (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!","timestamp":"2026-12-02T15:21:23.509Z","data":{"topNews":[{"eventId":"TV-US-1001689742101","event_key":"InvestingAdapter-US-2026-12-02-eiaethanolproduction","id":"TV-US-1001689742101","source":"Investing.com Adapter","country":"US","currency":"USD","title":"EIA Ethanol Production","title_vn":"EIA Ethanol Production","eventName":"EIA Ethanol Production","eventNameVn":"EIA Ethanol Production","eventTimeUTC":"2026-12-02T15:30:00.000Z","eventTimeVietnam":"22:30","eventDate":"2026-12-02","dateStr":"2026-12-02","dateLabel":"Hôm nay","time":"22:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"MEDIUM","impact":"MEDIUM","actual":null,"forecast":"-","previous":"1129K","status":"UPCOMING","timestamp":1796225400000,"sourceUrl":"https://www.eia.gov","lastUpdated":"2026-12-02T15:18:25.368Z","fetched_at":"2026-12-02T15:18:25.368Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001689742102","event_key":"InvestingAdapter-US-2026-12-02-eiaethanolstocks","id":"TV-US-1001689742102","source":"Investing.com Adapter","country":"US","currency":"USD","title":"EIA Ethanol Stocks","title_vn":"EIA Ethanol Stocks","eventName":"EIA Ethanol Stocks","eventNameVn":"EIA Ethanol Stocks","eventTimeUTC":"2026-12-02T15:30:00.000Z","eventTimeVietnam":"22:30","eventDate":"2026-12-02","dateStr":"2026-12-02","dateLabel":"Hôm nay","time":"22:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"MEDIUM","impact":"MEDIUM","actual":null,"forecast":"-","previous":"25253K","status":"UPCOMING","timestamp":1796225400000,"sourceUrl":"https://www.eia.gov","lastUpdated":"2026-12-02T15:18:25.369Z","fetched_at":"2026-12-02T15:18:25.369Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001692990601","event_key":"InvestingAdapter-US-2026-12-02-eiacushingcrudeoilstockschange","id":"TV-US-1001692990601","source":"Investing.com Adapter","country":"US","currency":"USD","title":"EIA Cushing Crude Oil Stocks Change","title_vn":"EIA Cushing Crude Oil Stocks Change","eventName":"EIA Cushing Crude Oil Stocks Change","eventNameVn":"EIA Cushing Crude Oil Stocks Change","eventTimeUTC":"2026-12-02T15:30:00.000Z","eventTimeVietnam":"22:30","eventDate":"2026-12-02","dateStr":"2026-12-02","dateLabel":"Hôm nay","time":"22:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"-0.534M","status":"UPCOMING","timestamp":1796225400000,"sourceUrl":"https://www.eia.gov","lastUpdated":"2026-12-02T15:18:25.369Z","fetched_at":"2026-12-02T15:18:25.369Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}}],"goldPrice":"3648.20"}},{"id":"NOTIF-1796224163102-mp1n","category":"SIGNAL","title":"🛡️ CHỐT HÒA VỐN / SL DƯƠNG: MUA XAU/USD","body":"🛡️ Lệnh MUA chạm SL dời tại $3655.23. Bảo toàn vốn an toàn (+15 pips / +$150 USD)!","timestamp":"2026-12-02T15:09:23.102Z","data":{}},{"id":"NOTIF-1796224135683-fgmi","category":"SIGNAL","title":"🛡️ MA WAVE V8: CHỐT HÒA VỐN / SL DƯƠNG (XAU/USD)","body":"🛡️ XAU/USD Lệnh #V8-02334 (BUY) đã chạm SL dời tại $3655.19. Bảo toàn lợi nhuận (+5 pips / +$50 USD)!","timestamp":"2026-12-02T15:08:55.683Z","data":{"id":"V8-02334","type":"BUY","pair":"XAU/USD","statusType":"BREAKEVEN","triggerPrice":3655.19,"sl":3655.25,"pnlPips":5,"pnlUsd":50}},{"id":"NOTIF-1796224133146-6m05","category":"SIGNAL","title":"🚨 🎯 TÍN HIỆU SÓNG NHỎ (SCALP M5) (90/100): BUY XAG/USD","body":"🔔 UPTREND (Xu hướng tăng) | Vào BUY tại $44.68. TP1: 45.28, SL: 44.11","timestamp":"2026-12-02T15:08:53.146Z","data":{}},{"id":"NOTIF-1796224033088-n8zj","category":"SIGNAL","title":"🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: MUA XAU/USD","body":"✅ Lệnh MUA tại $3654.45 (Sóng Nhỏ M5) đã có lãi +3.6 giá (+36 pips). Đã tự động dời SL về $3655.25 an toàn tuyệt đối!","timestamp":"2026-12-02T15:07:13.088Z","data":{}},{"id":"NOTIF-1796224031214-knbw","category":"SIGNAL","title":"🛡️ MA WAVE V8: ĐÃ KÉO SL DƯƠNG / HÒA VỐN (XAU/USD)","body":"🛡️ XAU/USD Lệnh #V8-02334 (BUY) đã có lãi >= 5 giá. Đã dời SL lên $3654.95 bảo toàn vốn an toàn!","timestamp":"2026-12-02T15:07:11.214Z","data":{"id":"V8-02334","type":"BUY","pair":"XAU/USD","statusType":"TRAILED_SL","triggerPrice":3657.97,"sl":3654.95,"pnlPips":0,"pnlUsd":0}},{"id":"NOTIF-1796223868235-4qu2","category":"SIGNAL","title":"🚨 🎯 TÍN HIỆU SÓNG NHỎ (SCALP M5) (98/100): BUY XAU/USD","body":"🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $3654.45. TP1: 3660.75, SL: 3648.45","timestamp":"2026-12-02T15:04:28.235Z","data":{}},{"id":"NOTIF-1796223683749-mizf","category":"NEWS","title":"📰 TIN TỨC KINH TẾ SẮP RA (29 phút nữa) — GOLD WAVE","body":"Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3653.25):\n• 22:30: EIA Ethanol Production (🟡 CAM)\n• 22:30: EIA Ethanol Stocks (🟡 CAM)\n• 22:30: EIA Cushing Crude Oil Stocks Change (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!","timestamp":"2026-12-02T15:01:23.749Z","data":{"topNews":[{"eventId":"TV-US-1001689742101","event_key":"InvestingAdapter-US-2026-12-02-eiaethanolproduction","id":"TV-US-1001689742101","source":"Investing.com Adapter","country":"US","currency":"USD","title":"EIA Ethanol Production","title_vn":"EIA Ethanol Production","eventName":"EIA Ethanol Production","eventNameVn":"EIA Ethanol Production","eventTimeUTC":"2026-12-02T15:30:00.000Z","eventTimeVietnam":"22:30","eventDate":"2026-12-02","dateStr":"2026-12-02","dateLabel":"Hôm nay","time":"22:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"MEDIUM","impact":"MEDIUM","actual":null,"forecast":"-","previous":"1129K","status":"UPCOMING","timestamp":1796225400000,"sourceUrl":"https://www.eia.gov","lastUpdated":"2026-12-02T15:00:25.264Z","fetched_at":"2026-12-02T15:00:25.264Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001689742102","event_key":"InvestingAdapter-US-2026-12-02-eiaethanolstocks","id":"TV-US-1001689742102","source":"Investing.com Adapter","country":"US","currency":"USD","title":"EIA Ethanol Stocks","title_vn":"EIA Ethanol Stocks","eventName":"EIA Ethanol Stocks","eventNameVn":"EIA Ethanol Stocks","eventTimeUTC":"2026-12-02T15:30:00.000Z","eventTimeVietnam":"22:30","eventDate":"2026-12-02","dateStr":"2026-12-02","dateLabel":"Hôm nay","time":"22:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"MEDIUM","impact":"MEDIUM","actual":null,"forecast":"-","previous":"25253K","status":"UPCOMING","timestamp":1796225400000,"sourceUrl":"https://www.eia.gov","lastUpdated":"2026-12-02T15:00:25.264Z","fetched_at":"2026-12-02T15:00:25.264Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}},{"eventId":"TV-US-1001692990601","event_key":"InvestingAdapter-US-2026-12-02-eiacushingcrudeoilstockschange","id":"TV-US-1001692990601","source":"Investing.com Adapter","country":"US","currency":"USD","title":"EIA Cushing Crude Oil Stocks Change","title_vn":"EIA Cushing Crude Oil Stocks Change","eventName":"EIA Cushing Crude Oil Stocks Change","eventNameVn":"EIA Cushing Crude Oil Stocks Change","eventTimeUTC":"2026-12-02T15:30:00.000Z","eventTimeVietnam":"22:30","eventDate":"2026-12-02","dateStr":"2026-12-02","dateLabel":"Hôm nay","time":"22:30","timezone":"Asia/Ho_Chi_Minh (GMT+7)","importance":"LOW","impact":"LOW","actual":null,"forecast":"-","previous":"-0.534M","status":"UPCOMING","timestamp":1796225400000,"sourceUrl":"https://www.eia.gov","lastUpdated":"2026-12-02T15:00:25.265Z","fetched_at":"2026-12-02T15:00:25.265Z","detailedAnalysis":{"category":"MACRO","overview":"Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).","whyItMatters":"Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.","scenarios":{"higher":"Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.","asExpected":"Vận động bình thường theo dải tích lũy kỹ thuật.","lower":"Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."},"assetImpacts":{"gold":"Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.","btc":"Biến động theo xu hướng chung của thị trường tài chính.","silver":"Giữ nhịp cùng thị trường kim loại.","dxy":"Biến động theo mức độ chênh lệch số liệu."},"actionablePlaybook":{"beforeRelease":"Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.","duringRelease":"Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.","afterRelease":"Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."}}}],"goldPrice":"3653.25"}},{"id":"NOTIF-1796223683567-wbg2","category":"TREND","title":"[22:01] 🤖 XU HƯỚNG XAU/USD: $3651.36 — UPTREND","body":"⏰ Cập nhật lúc: 22:01 (GMT+7)\n📍 Giá ghi nhận: $3651.36 | Trạng thái: UPTREND (Dãn xa EMA20 — Chờ hồi)\n🚧 Mốc cản Kháng cự: R1 $3675.45 | 🛡️ Mốc cản Hỗ trợ: S1 $3625.25\n🎯 Điểm chất lượng: 64/100 | MTF: H1↑ M30↑ M15↑ M5↑\n₿ BTC/USD: $59,512 • PULLBACK (98/100)\n🥈 XAG/USD: $44.51 • UPTREND (64/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!","timestamp":"2026-12-02T15:01:23.567Z","data":{"price":3651.36,"ema20":3637.82,"ema50":3622.86,"atr":10.05,"r1":"3675.45","s1":"3625.25","score":64,"marketState":"UPTREND"}},{"id":"NOTIF-1796223668497-j3ud","category":"SIGNAL","title":"🛡️ CHỐT LÃI TP1 / SL DƯƠNG: MUA XAU/USD","body":"🛡️ Lệnh MUA chạm SL dời tại $3653.13. Khóa chặt an toàn (+50 pips / +$500 USD)!","timestamp":"2026-12-02T15:01:08.497Z","data":{}}]
+[
+  {
+    "id": "NOTIF-1796229904351-kg69",
+    "category": "SIGNAL",
+    "title": "🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (85/100): BUY XAU/USD",
+    "body": "🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $3642.04. TP1: 3656.22, SL: 3628.54",
+    "timestamp": "2026-12-02T16:45:04.351Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796229683843-43cn",
+    "category": "TREND",
+    "title": "[23:41] 🤖 XU HƯỚNG XAU/USD: $3641.05 — PULLBACK",
+    "body": "⏰ Cập nhật lúc: 23:41 (GMT+7)\n📍 Giá ghi nhận: $3641.05 | Trạng thái: PULLBACK (Hồi nông EMA20)\n🚧 Mốc cản Kháng cự: R1 $3661.91 | 🛡️ Mốc cản Hỗ trợ: S1 $3632.21\n🎯 Điểm chất lượng: 83/100 | MTF: H1↑ M30↑ M15↑ M5→\n₿ BTC/USD: $59,556 • PULLBACK (88/100)\n🥈 XAG/USD: $44.10 • PULLBACK (93/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!",
+    "timestamp": "2026-12-02T16:41:23.843Z",
+    "data": {
+      "price": 3641.05,
+      "ema20": 3640.53,
+      "ema50": 3627.76,
+      "atr": 9.89,
+      "r1": "3661.91",
+      "s1": "3632.21",
+      "score": 83,
+      "marketState": "PULLBACK"
+    }
+  },
+  {
+    "id": "NOTIF-1796229683510-u6u4",
+    "category": "NEWS",
+    "title": "📰 TIN TỨC KINH TẾ SẮP RA (17h49p nữa) — GOLD WAVE",
+    "body": "Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3640.74):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!",
+    "timestamp": "2026-12-02T16:41:23.510Z",
+    "data": {
+      "topNews": [
+        {
+          "eventId": "TV-US-1001676910601",
+          "event_key": "InvestingAdapter-US-2026-12-03-challengerjobcuts",
+          "id": "TV-US-1001676910601",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "Challenger Job Cuts",
+          "title_vn": "Challenger Job Cuts",
+          "eventName": "Challenger Job Cuts",
+          "eventNameVn": "Challenger Job Cuts",
+          "eventTimeUTC": "2026-12-03T10:30:00.000Z",
+          "eventTimeVietnam": "17:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "17:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "43.994K",
+          "status": "UPCOMING",
+          "timestamp": 1796293800000,
+          "sourceUrl": "https://www.challengergray.com",
+          "lastUpdated": "2026-12-02T16:39:25.269Z",
+          "fetched_at": "2026-12-02T16:39:25.269Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084101",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefnetexportsales",
+          "id": "TV-US-1001693084101",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Net Export Sales",
+          "title_vn": "USDA Beef Net Export Sales",
+          "eventName": "USDA Beef Net Export Sales",
+          "eventNameVn": "USDA Beef Net Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "4.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T16:39:25.269Z",
+          "fetched_at": "2026-12-02T16:39:25.269Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084102",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales",
+          "id": "TV-US-1001693084102",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Gross Export Sales",
+          "title_vn": "USDA Beef Gross Export Sales",
+          "eventName": "USDA Beef Gross Export Sales",
+          "eventNameVn": "USDA Beef Gross Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "6.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T16:39:25.269Z",
+          "fetched_at": "2026-12-02T16:39:25.269Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        }
+      ],
+      "goldPrice": "3640.74"
+    }
+  },
+  {
+    "id": "NOTIF-1796229378639-l5yg",
+    "category": "SIGNAL",
+    "title": "🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (88/100): SELL BTC/USD",
+    "body": "🔔 PULLBACK (Hồi sâu EMA50 — Khỏe) | Vào SELL tại $59552. TP1: 58152, SL: 60452",
+    "timestamp": "2026-12-02T16:36:18.639Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796228668526-1dtx",
+    "category": "SIGNAL",
+    "title": "🛡️ CHỐT LÃI TP1 / SL DƯƠNG: MUA XAU/USD",
+    "body": "🛡️ Lệnh MUA chạm SL dời tại $3643.65. Khóa chặt an toàn (+50 pips / +$500 USD)!",
+    "timestamp": "2026-12-02T16:24:28.526Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796228483870-666t",
+    "category": "TREND",
+    "title": "[23:21] 🤖 XU HƯỚNG XAU/USD: $3645.06 — UPTREND",
+    "body": "⏰ Cập nhật lúc: 23:21 (GMT+7)\n📍 Giá ghi nhận: $3645.06 | Trạng thái: UPTREND (Xu hướng tăng)\n🚧 Mốc cản Kháng cự: R1 $3662.66 | 🛡️ Mốc cản Hỗ trợ: S1 $3632.96\n🎯 Điểm chất lượng: 83/100 | MTF: H1↑ M30↑ M15↑ M5→\n₿ BTC/USD: $59,633 • PULLBACK (75/100)\n🥈 XAG/USD: $44.15 • UPTREND (97/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!",
+    "timestamp": "2026-12-02T16:21:23.870Z",
+    "data": {
+      "price": 3645.06,
+      "ema20": 3641.29,
+      "ema50": 3628,
+      "atr": 10.13,
+      "r1": "3662.66",
+      "s1": "3632.96",
+      "score": 83,
+      "marketState": "UPTREND"
+    }
+  },
+  {
+    "id": "NOTIF-1796228483513-qo25",
+    "category": "NEWS",
+    "title": "📰 TIN TỨC KINH TẾ SẮP RA (18h9p nữa) — GOLD WAVE",
+    "body": "Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3646.11):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!",
+    "timestamp": "2026-12-02T16:21:23.513Z",
+    "data": {
+      "topNews": [
+        {
+          "eventId": "TV-US-1001676910601",
+          "event_key": "InvestingAdapter-US-2026-12-03-challengerjobcuts",
+          "id": "TV-US-1001676910601",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "Challenger Job Cuts",
+          "title_vn": "Challenger Job Cuts",
+          "eventName": "Challenger Job Cuts",
+          "eventNameVn": "Challenger Job Cuts",
+          "eventTimeUTC": "2026-12-03T10:30:00.000Z",
+          "eventTimeVietnam": "17:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "17:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "43.994K",
+          "status": "UPCOMING",
+          "timestamp": 1796293800000,
+          "sourceUrl": "https://www.challengergray.com",
+          "lastUpdated": "2026-12-02T16:18:25.371Z",
+          "fetched_at": "2026-12-02T16:18:25.371Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084101",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefnetexportsales",
+          "id": "TV-US-1001693084101",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Net Export Sales",
+          "title_vn": "USDA Beef Net Export Sales",
+          "eventName": "USDA Beef Net Export Sales",
+          "eventNameVn": "USDA Beef Net Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "4.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T16:18:25.371Z",
+          "fetched_at": "2026-12-02T16:18:25.371Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ l��nh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084102",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales",
+          "id": "TV-US-1001693084102",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Gross Export Sales",
+          "title_vn": "USDA Beef Gross Export Sales",
+          "eventName": "USDA Beef Gross Export Sales",
+          "eventNameVn": "USDA Beef Gross Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "6.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T16:18:25.372Z",
+          "fetched_at": "2026-12-02T16:18:25.372Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        }
+      ],
+      "goldPrice": "3646.11"
+    }
+  },
+  {
+    "id": "NOTIF-1796227283662-1bda",
+    "category": "TREND",
+    "title": "[23:01] 🤖 XU HƯỚNG XAU/USD: $3649.57 — PULLBACK",
+    "body": "⏰ Cập nhật lúc: 23:01 (GMT+7)\n📍 Giá ghi nhận: $3649.57 | Trạng thái: PULLBACK (Hồi nông EMA20)\n🚧 Mốc cản Kháng cự: R1 $3669.27 | 🛡️ Mốc cản Hỗ trợ: S1 $3633.47\n🎯 Điểm chất lượng: 82/100 | MTF: H1↑ M30↑ M15↑ M5↑\n₿ BTC/USD: $59,613 • PULLBACK (76/100)\n🥈 XAG/USD: $44.31 • UPTREND (86/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!",
+    "timestamp": "2026-12-02T16:01:23.662Z",
+    "data": {
+      "price": 3649.57,
+      "ema20": 3647.16,
+      "ema50": 3633.77,
+      "atr": 10.39,
+      "r1": "3669.27",
+      "s1": "3633.47",
+      "score": 82,
+      "marketState": "PULLBACK"
+    }
+  },
+  {
+    "id": "NOTIF-1796227283509-kja8",
+    "category": "NEWS",
+    "title": "📰 TIN TỨC KINH TẾ SẮP RA (18h29p nữa) — GOLD WAVE",
+    "body": "Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3649.57):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!",
+    "timestamp": "2026-12-02T16:01:23.509Z",
+    "data": {
+      "topNews": [
+        {
+          "eventId": "TV-US-1001676910601",
+          "event_key": "InvestingAdapter-US-2026-12-03-challengerjobcuts",
+          "id": "TV-US-1001676910601",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "Challenger Job Cuts",
+          "title_vn": "Challenger Job Cuts",
+          "eventName": "Challenger Job Cuts",
+          "eventNameVn": "Challenger Job Cuts",
+          "eventTimeUTC": "2026-12-03T10:30:00.000Z",
+          "eventTimeVietnam": "17:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "17:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "43.994K",
+          "status": "UPCOMING",
+          "timestamp": 1796293800000,
+          "sourceUrl": "https://www.challengergray.com",
+          "lastUpdated": "2026-12-02T16:00:25.371Z",
+          "fetched_at": "2026-12-02T16:00:25.371Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084101",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefnetexportsales",
+          "id": "TV-US-1001693084101",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Net Export Sales",
+          "title_vn": "USDA Beef Net Export Sales",
+          "eventName": "USDA Beef Net Export Sales",
+          "eventNameVn": "USDA Beef Net Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "4.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T16:00:25.371Z",
+          "fetched_at": "2026-12-02T16:00:25.371Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084102",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales",
+          "id": "TV-US-1001693084102",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Gross Export Sales",
+          "title_vn": "USDA Beef Gross Export Sales",
+          "eventName": "USDA Beef Gross Export Sales",
+          "eventNameVn": "USDA Beef Gross Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "6.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T16:00:25.372Z",
+          "fetched_at": "2026-12-02T16:00:25.372Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        }
+      ],
+      "goldPrice": "3649.57"
+    }
+  },
+  {
+    "id": "NOTIF-1796227228409-3z16",
+    "category": "SIGNAL",
+    "title": "🎯 ĐẠT TP1 ➔ KÉO SL DƯƠNG (GỒNG TP2 🚀): MUA XAU/USD",
+    "body": "✅ Lệnh MUA tại $3639.74 (Sóng Lớn M15) đã ĐẠT TP1 tại $3650.18 (+100 pips)! Hệ thống đã dời SL lên $3643.74 để bảo toàn lãi và tiếp tục gồng lệnh tới TP2!",
+    "timestamp": "2026-12-02T16:00:28.409Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796227198382-shj2",
+    "category": "SIGNAL",
+    "title": "🛡️ CHỐT HÒA VỐN / SL DƯƠNG: BÁN BTC/USD",
+    "body": "🛡️ Lệnh BÁN chạm SL dời tại $59730.01. Bảo toàn vốn an toàn (+15 pips / +$150 USD)!",
+    "timestamp": "2026-12-02T15:59:58.382Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796226304054-jq21",
+    "category": "SIGNAL",
+    "title": "🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (86/100): BUY XAG/USD",
+    "body": "🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $44.23. TP1: 45.23, SL: 43.44",
+    "timestamp": "2026-12-02T15:45:04.054Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796226133279-q51r",
+    "category": "SIGNAL",
+    "title": "🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: MUA XAU/USD",
+    "body": "✅ Lệnh MUA tại $3639.74 (Sóng Lớn M15) đã có lãi +6.4 giá (+64 pips). Đã tự động dời SL về $3641.24 an toàn tuyệt đối!",
+    "timestamp": "2026-12-02T15:42:13.279Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796226083826-kdfp",
+    "category": "TREND",
+    "title": "[22:41] 🤖 XU HƯỚNG XAU/USD: $3643.95 — PULLBACK",
+    "body": "⏰ Cập nhật lúc: 22:41 (GMT+7)\n📍 Giá ghi nhận: $3643.95 | Trạng thái: PULLBACK (Hồi nông EMA20)\n🚧 Mốc cản Kháng cự: R1 $3685.28 | 🛡️ Mốc cản Hỗ trợ: S1 $3635.08\n🎯 Điểm chất lượng: 76/100 | MTF: H1↑ M30↑ M15↑ M5→\n₿ BTC/USD: $59,329 • PULLBACK (90/100)\n🥈 XAG/USD: $44.19 • PULLBACK (67/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!",
+    "timestamp": "2026-12-02T15:41:23.826Z",
+    "data": {
+      "price": 3643.95,
+      "ema20": 3647.97,
+      "ema50": 3633.97,
+      "atr": 10.77,
+      "r1": "3685.28",
+      "s1": "3635.08",
+      "score": 76,
+      "marketState": "PULLBACK"
+    }
+  },
+  {
+    "id": "NOTIF-1796226083508-grr7",
+    "category": "NEWS",
+    "title": "📰 TIN TỨC KINH TẾ SẮP RA (18h49p nữa) — GOLD WAVE",
+    "body": "Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3644.49):\n• 17:30: Challenger Job Cuts (🟡 CAM)\n• 20:30: USDA Beef Net Export Sales (🟡 CAM)\n• 20:30: USDA Beef Gross Export Sales (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!",
+    "timestamp": "2026-12-02T15:41:23.508Z",
+    "data": {
+      "topNews": [
+        {
+          "eventId": "TV-US-1001676910601",
+          "event_key": "InvestingAdapter-US-2026-12-03-challengerjobcuts",
+          "id": "TV-US-1001676910601",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "Challenger Job Cuts",
+          "title_vn": "Challenger Job Cuts",
+          "eventName": "Challenger Job Cuts",
+          "eventNameVn": "Challenger Job Cuts",
+          "eventTimeUTC": "2026-12-03T10:30:00.000Z",
+          "eventTimeVietnam": "17:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "17:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "43.994K",
+          "status": "UPCOMING",
+          "timestamp": 1796293800000,
+          "sourceUrl": "https://www.challengergray.com",
+          "lastUpdated": "2026-12-02T15:39:25.271Z",
+          "fetched_at": "2026-12-02T15:39:25.271Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084101",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefnetexportsales",
+          "id": "TV-US-1001693084101",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Net Export Sales",
+          "title_vn": "USDA Beef Net Export Sales",
+          "eventName": "USDA Beef Net Export Sales",
+          "eventNameVn": "USDA Beef Net Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "4.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T15:39:25.271Z",
+          "fetched_at": "2026-12-02T15:39:25.271Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001693084102",
+          "event_key": "InvestingAdapter-US-2026-12-03-usdabeefgrossexportsales",
+          "id": "TV-US-1001693084102",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "USDA Beef Gross Export Sales",
+          "title_vn": "USDA Beef Gross Export Sales",
+          "eventName": "USDA Beef Gross Export Sales",
+          "eventNameVn": "USDA Beef Gross Export Sales",
+          "eventTimeUTC": "2026-12-03T13:30:00.000Z",
+          "eventTimeVietnam": "20:30",
+          "eventDate": "2026-12-03",
+          "dateStr": "2026-12-03",
+          "dateLabel": "Ngày mai",
+          "time": "20:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "6.9K",
+          "status": "UPCOMING",
+          "timestamp": 1796304600000,
+          "sourceUrl": "https://www.usda.gov/",
+          "lastUpdated": "2026-12-02T15:39:25.272Z",
+          "fetched_at": "2026-12-02T15:39:25.272Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        }
+      ],
+      "goldPrice": "3644.49"
+    }
+  },
+  {
+    "id": "NOTIF-1796225631672-j3bl",
+    "category": "SIGNAL",
+    "title": "🛡️ MA WAVE V8: ĐÃ KÉO SL DƯƠNG / HÒA VỐN (XAU/USD)",
+    "body": "🛡️ XAU/USD Lệnh #V8-02336 (BUY) đã có lãi >= 5 giá. Đã dời SL lên $3640.24 bảo toàn vốn an toàn!",
+    "timestamp": "2026-12-02T15:33:51.672Z",
+    "data": {
+      "id": "V8-02336",
+      "type": "BUY",
+      "pair": "XAU/USD",
+      "statusType": "TRAILED_SL",
+      "triggerPrice": 3643.44,
+      "sl": 3640.24,
+      "pnlPips": 0,
+      "pnlUsd": 0
+    }
+  },
+  {
+    "id": "NOTIF-1796225508236-ufc4",
+    "category": "SIGNAL",
+    "title": "🚨 🚀 TÍN HIỆU SÓNG LỚN (TREND M15) (95/100): BUY XAU/USD",
+    "body": "🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $3639.74. TP1: 3649.74, SL: 3631.94",
+    "timestamp": "2026-12-02T15:31:48.236Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796225283205-757k",
+    "category": "SIGNAL",
+    "title": "🛑 NGỪNG LỆNH MUA (THOÁT LỆNH AN TOÀN)",
+    "body": "⚠️ Giá chạm mốc cắt lỗ $44.09. Chú ý thoát lệnh bảo toàn vốn.",
+    "timestamp": "2026-12-02T15:28:03.205Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796224883865-u5yv",
+    "category": "TREND",
+    "title": "[22:21] 🤖 XU HƯỚNG XAU/USD: $3647.64 — UPTREND",
+    "body": "⏰ Cập nhật lúc: 22:21 (GMT+7)\n📍 Giá ghi nhận: $3647.64 | Trạng thái: UPTREND (Xu hướng tăng)\n🚧 Mốc cản Kháng cự: R1 $3673.84 | 🛡️ Mốc cản Hỗ trợ: S1 $3623.64\n🎯 Điểm chất lượng: 89/100 | MTF: H1↑ M30↑ M15↑ M5↑\n₿ BTC/USD: $59,160 • DOWNTREND (64/100)\n🥈 XAG/USD: $44.35 • UPTREND (78/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!",
+    "timestamp": "2026-12-02T15:21:23.865Z",
+    "data": {
+      "price": 3647.64,
+      "ema20": 3637.03,
+      "ema50": 3622.16,
+      "atr": 10.07,
+      "r1": "3673.84",
+      "s1": "3623.64",
+      "score": 89,
+      "marketState": "UPTREND"
+    }
+  },
+  {
+    "id": "NOTIF-1796224883670-agpx",
+    "category": "SIGNAL",
+    "title": "🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: BÁN BTC/USD",
+    "body": "✅ Lệnh BÁN tại $59874.00 (Sóng Lớn M15) đã có lãi +714.0 giá (+7140 pips). Đã tự động dời SL về $59724.00 an toàn tuyệt đối!",
+    "timestamp": "2026-12-02T15:21:23.670Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796224883509-1gjf",
+    "category": "NEWS",
+    "title": "📰 TIN TỨC KINH TẾ SẮP RA (9 phút nữa) — GOLD WAVE",
+    "body": "Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3648.20):\n• 22:30: EIA Ethanol Production (🟡 CAM)\n• 22:30: EIA Ethanol Stocks (🟡 CAM)\n• 22:30: EIA Cushing Crude Oil Stocks Change (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!",
+    "timestamp": "2026-12-02T15:21:23.509Z",
+    "data": {
+      "topNews": [
+        {
+          "eventId": "TV-US-1001689742101",
+          "event_key": "InvestingAdapter-US-2026-12-02-eiaethanolproduction",
+          "id": "TV-US-1001689742101",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "EIA Ethanol Production",
+          "title_vn": "EIA Ethanol Production",
+          "eventName": "EIA Ethanol Production",
+          "eventNameVn": "EIA Ethanol Production",
+          "eventTimeUTC": "2026-12-02T15:30:00.000Z",
+          "eventTimeVietnam": "22:30",
+          "eventDate": "2026-12-02",
+          "dateStr": "2026-12-02",
+          "dateLabel": "Hôm nay",
+          "time": "22:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "MEDIUM",
+          "impact": "MEDIUM",
+          "actual": null,
+          "forecast": "-",
+          "previous": "1129K",
+          "status": "UPCOMING",
+          "timestamp": 1796225400000,
+          "sourceUrl": "https://www.eia.gov",
+          "lastUpdated": "2026-12-02T15:18:25.368Z",
+          "fetched_at": "2026-12-02T15:18:25.368Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001689742102",
+          "event_key": "InvestingAdapter-US-2026-12-02-eiaethanolstocks",
+          "id": "TV-US-1001689742102",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "EIA Ethanol Stocks",
+          "title_vn": "EIA Ethanol Stocks",
+          "eventName": "EIA Ethanol Stocks",
+          "eventNameVn": "EIA Ethanol Stocks",
+          "eventTimeUTC": "2026-12-02T15:30:00.000Z",
+          "eventTimeVietnam": "22:30",
+          "eventDate": "2026-12-02",
+          "dateStr": "2026-12-02",
+          "dateLabel": "Hôm nay",
+          "time": "22:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "MEDIUM",
+          "impact": "MEDIUM",
+          "actual": null,
+          "forecast": "-",
+          "previous": "25253K",
+          "status": "UPCOMING",
+          "timestamp": 1796225400000,
+          "sourceUrl": "https://www.eia.gov",
+          "lastUpdated": "2026-12-02T15:18:25.369Z",
+          "fetched_at": "2026-12-02T15:18:25.369Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001692990601",
+          "event_key": "InvestingAdapter-US-2026-12-02-eiacushingcrudeoilstockschange",
+          "id": "TV-US-1001692990601",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "EIA Cushing Crude Oil Stocks Change",
+          "title_vn": "EIA Cushing Crude Oil Stocks Change",
+          "eventName": "EIA Cushing Crude Oil Stocks Change",
+          "eventNameVn": "EIA Cushing Crude Oil Stocks Change",
+          "eventTimeUTC": "2026-12-02T15:30:00.000Z",
+          "eventTimeVietnam": "22:30",
+          "eventDate": "2026-12-02",
+          "dateStr": "2026-12-02",
+          "dateLabel": "Hôm nay",
+          "time": "22:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "-0.534M",
+          "status": "UPCOMING",
+          "timestamp": 1796225400000,
+          "sourceUrl": "https://www.eia.gov",
+          "lastUpdated": "2026-12-02T15:18:25.369Z",
+          "fetched_at": "2026-12-02T15:18:25.369Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        }
+      ],
+      "goldPrice": "3648.20"
+    }
+  },
+  {
+    "id": "NOTIF-1796224163102-mp1n",
+    "category": "SIGNAL",
+    "title": "🛡️ CHỐT HÒA VỐN / SL DƯƠNG: MUA XAU/USD",
+    "body": "🛡️ Lệnh MUA chạm SL dời tại $3655.23. Bảo toàn vốn an toàn (+15 pips / +$150 USD)!",
+    "timestamp": "2026-12-02T15:09:23.102Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796224135683-fgmi",
+    "category": "SIGNAL",
+    "title": "🛡️ MA WAVE V8: CHỐT HÒA VỐN / SL DƯƠNG (XAU/USD)",
+    "body": "🛡️ XAU/USD Lệnh #V8-02334 (BUY) đã chạm SL dời tại $3655.19. Bảo toàn lợi nhuận (+5 pips / +$50 USD)!",
+    "timestamp": "2026-12-02T15:08:55.683Z",
+    "data": {
+      "id": "V8-02334",
+      "type": "BUY",
+      "pair": "XAU/USD",
+      "statusType": "BREAKEVEN",
+      "triggerPrice": 3655.19,
+      "sl": 3655.25,
+      "pnlPips": 5,
+      "pnlUsd": 50
+    }
+  },
+  {
+    "id": "NOTIF-1796224133146-6m05",
+    "category": "SIGNAL",
+    "title": "🚨 🎯 TÍN HIỆU SÓNG NHỎ (SCALP M5) (90/100): BUY XAG/USD",
+    "body": "🔔 UPTREND (Xu hướng tăng) | Vào BUY tại $44.68. TP1: 45.28, SL: 44.11",
+    "timestamp": "2026-12-02T15:08:53.146Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796224033088-n8zj",
+    "category": "SIGNAL",
+    "title": "🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: MUA XAU/USD",
+    "body": "✅ Lệnh MUA tại $3654.45 (Sóng Nhỏ M5) đã có lãi +3.6 giá (+36 pips). Đã tự động dời SL về $3655.25 an toàn tuyệt đối!",
+    "timestamp": "2026-12-02T15:07:13.088Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796224031214-knbw",
+    "category": "SIGNAL",
+    "title": "🛡️ MA WAVE V8: ĐÃ KÉO SL DƯƠNG / HÒA VỐN (XAU/USD)",
+    "body": "🛡️ XAU/USD Lệnh #V8-02334 (BUY) đã có lãi >= 5 giá. Đã dời SL lên $3654.95 bảo toàn vốn an toàn!",
+    "timestamp": "2026-12-02T15:07:11.214Z",
+    "data": {
+      "id": "V8-02334",
+      "type": "BUY",
+      "pair": "XAU/USD",
+      "statusType": "TRAILED_SL",
+      "triggerPrice": 3657.97,
+      "sl": 3654.95,
+      "pnlPips": 0,
+      "pnlUsd": 0
+    }
+  },
+  {
+    "id": "NOTIF-1796223868235-4qu2",
+    "category": "SIGNAL",
+    "title": "🚨 🎯 TÍN HIỆU SÓNG NHỎ (SCALP M5) (98/100): BUY XAU/USD",
+    "body": "🔔 PULLBACK (Hồi nông EMA20) | Vào BUY tại $3654.45. TP1: 3660.75, SL: 3648.45",
+    "timestamp": "2026-12-02T15:04:28.235Z",
+    "data": {}
+  },
+  {
+    "id": "NOTIF-1796223683749-mizf",
+    "category": "NEWS",
+    "title": "📰 TIN TỨC KINH TẾ SẮP RA (29 phút nữa) — GOLD WAVE",
+    "body": "Cập nhật lịch tin kinh tế quan trọng sắp công bố (Giá XAU Live: $3653.25):\n• 22:30: EIA Ethanol Production (🟡 CAM)\n• 22:30: EIA Ethanol Stocks (🟡 CAM)\n• 22:30: EIA Cushing Crude Oil Stocks Change (🟡 CAM)\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!",
+    "timestamp": "2026-12-02T15:01:23.749Z",
+    "data": {
+      "topNews": [
+        {
+          "eventId": "TV-US-1001689742101",
+          "event_key": "InvestingAdapter-US-2026-12-02-eiaethanolproduction",
+          "id": "TV-US-1001689742101",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "EIA Ethanol Production",
+          "title_vn": "EIA Ethanol Production",
+          "eventName": "EIA Ethanol Production",
+          "eventNameVn": "EIA Ethanol Production",
+          "eventTimeUTC": "2026-12-02T15:30:00.000Z",
+          "eventTimeVietnam": "22:30",
+          "eventDate": "2026-12-02",
+          "dateStr": "2026-12-02",
+          "dateLabel": "Hôm nay",
+          "time": "22:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "MEDIUM",
+          "impact": "MEDIUM",
+          "actual": null,
+          "forecast": "-",
+          "previous": "1129K",
+          "status": "UPCOMING",
+          "timestamp": 1796225400000,
+          "sourceUrl": "https://www.eia.gov",
+          "lastUpdated": "2026-12-02T15:00:25.264Z",
+          "fetched_at": "2026-12-02T15:00:25.264Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001689742102",
+          "event_key": "InvestingAdapter-US-2026-12-02-eiaethanolstocks",
+          "id": "TV-US-1001689742102",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "EIA Ethanol Stocks",
+          "title_vn": "EIA Ethanol Stocks",
+          "eventName": "EIA Ethanol Stocks",
+          "eventNameVn": "EIA Ethanol Stocks",
+          "eventTimeUTC": "2026-12-02T15:30:00.000Z",
+          "eventTimeVietnam": "22:30",
+          "eventDate": "2026-12-02",
+          "dateStr": "2026-12-02",
+          "dateLabel": "Hôm nay",
+          "time": "22:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "MEDIUM",
+          "impact": "MEDIUM",
+          "actual": null,
+          "forecast": "-",
+          "previous": "25253K",
+          "status": "UPCOMING",
+          "timestamp": 1796225400000,
+          "sourceUrl": "https://www.eia.gov",
+          "lastUpdated": "2026-12-02T15:00:25.264Z",
+          "fetched_at": "2026-12-02T15:00:25.264Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        },
+        {
+          "eventId": "TV-US-1001692990601",
+          "event_key": "InvestingAdapter-US-2026-12-02-eiacushingcrudeoilstockschange",
+          "id": "TV-US-1001692990601",
+          "source": "Investing.com Adapter",
+          "country": "US",
+          "currency": "USD",
+          "title": "EIA Cushing Crude Oil Stocks Change",
+          "title_vn": "EIA Cushing Crude Oil Stocks Change",
+          "eventName": "EIA Cushing Crude Oil Stocks Change",
+          "eventNameVn": "EIA Cushing Crude Oil Stocks Change",
+          "eventTimeUTC": "2026-12-02T15:30:00.000Z",
+          "eventTimeVietnam": "22:30",
+          "eventDate": "2026-12-02",
+          "dateStr": "2026-12-02",
+          "dateLabel": "Hôm nay",
+          "time": "22:30",
+          "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
+          "importance": "LOW",
+          "impact": "LOW",
+          "actual": null,
+          "forecast": "-",
+          "previous": "-0.534M",
+          "status": "UPCOMING",
+          "timestamp": 1796225400000,
+          "sourceUrl": "https://www.eia.gov",
+          "lastUpdated": "2026-12-02T15:00:25.265Z",
+          "fetched_at": "2026-12-02T15:00:25.265Z",
+          "detailedAnalysis": {
+            "category": "MACRO",
+            "overview": "Sự kiện kinh tế định kỳ phản ánh một cấu phần quan trọng của nền kinh tế Mỹ (chi tiêu tiêu dùng, thương mại, bất động sản hoặc tín dụng).",
+            "whyItMatters": "Góp phần cung cấp góc nhìn toàn diện cho các nhà hoạch định chính sách của Fed trong việc điều chỉnh lãi suất.",
+            "scenarios": {
+              "higher": "Số liệu tốt hơn kỳ vọng củng cố niềm tin vào sự bền bỉ của nền kinh tế Mỹ, nâng đỡ đồng USD.",
+              "asExpected": "Vận động bình thường theo dải tích lũy kỹ thuật.",
+              "lower": "Số liệu yếu đi kích thích tâm lý phòng thủ và nhu cầu tích trữ tài sản an toàn."
+            },
+            "assetImpacts": {
+              "gold": "Biến động vừa phải, ưu tiên giao dịch theo tín hiệu MA WAVE V8.",
+              "btc": "Biến động theo xu hướng chung của thị trường tài chính.",
+              "silver": "Giữ nhịp cùng thị trường kim loại.",
+              "dxy": "Biến động theo mức độ chênh lệch số liệu."
+            },
+            "actionablePlaybook": {
+              "beforeRelease": "Quản trị vốn nghiêm ngặt, rà soát toàn bộ lệnh đang chạy. Khuyến nghị dời Stop Loss về hòa vốn (SL Dương/BE) trước giờ tin 15 phút. Giảm khối lượng lot nếu giao dịch tin tức.",
+              "duringRelease": "Trong 3-5 phút đầu tiên khi số liệu vừa công bố, thị trường có hiện tượng giãn Spread (từ 2-3 pips lên 15-20 pips) và trượt giá (Slippage). Tuyệt đối không FOMO đu đỉnh/bắt đáy trong cây nến giật đầu tiên.",
+              "afterRelease": "Chờ sau 15-30 phút khi thị trường hấp thụ hết xung lực tin tức. Quan sát phản ứng nến tại các dải động EMA20 / EMA50 của MA WAVE V8 để vào lệnh theo cấu trúc sóng bền vững."
+            }
+          }
+        }
+      ],
+      "goldPrice": "3653.25"
+    }
+  },
+  {
+    "id": "NOTIF-1796223683567-wbg2",
+    "category": "TREND",
+    "title": "[22:01] 🤖 XU HƯỚNG XAU/USD: $3651.36 — UPTREND",
+    "body": "⏰ Cập nhật lúc: 22:01 (GMT+7)\n📍 Giá ghi nhận: $3651.36 | Trạng thái: UPTREND (Dãn xa EMA20 — Chờ hồi)\n🚧 Mốc cản Kháng cự: R1 $3675.45 | 🛡️ Mốc cản Hỗ trợ: S1 $3625.25\n🎯 Điểm chất lượng: 64/100 | MTF: H1↑ M30↑ M15↑ M5↑\n₿ BTC/USD: $59,512 • PULLBACK (98/100)\n🥈 XAG/USD: $44.51 • UPTREND (64/100)\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!",
+    "timestamp": "2026-12-02T15:01:23.567Z",
+    "data": {
+      "price": 3651.36,
+      "ema20": 3637.82,
+      "ema50": 3622.86,
+      "atr": 10.05,
+      "r1": "3675.45",
+      "s1": "3625.25",
+      "score": 64,
+      "marketState": "UPTREND"
+    }
+  },
+  {
+    "id": "NOTIF-1796223668497-j3ud",
+    "category": "SIGNAL",
+    "title": "🛡️ CHỐT LÃI TP1 / SL DƯƠNG: MUA XAU/USD",
+    "body": "🛡️ Lệnh MUA chạm SL dời tại $3653.13. Khóa chặt an toàn (+50 pips / +$500 USD)!",
+    "timestamp": "2026-12-02T15:01:08.497Z",
+    "data": {}
+  }
+]

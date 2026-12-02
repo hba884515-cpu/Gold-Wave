@@ -2266,9 +2266,9 @@ class GoldTradingApp {
     const buyCount = signals.filter(s => s.type === 'BUY').length;
     const sellCount = signals.filter(s => s.type === 'SELL').length;
 
-    const tp1Wins = signals.filter(s => s.hitTp1).length;
-    const tp2Wins = signals.filter(s => s.hitTp2).length;
-    const tp3Wins = signals.filter(s => s.hitTp3).length;
+    const tp3Wins = signals.filter(s => s.hitTp3 || (s.winType === 'TP3')).length;
+    const tp2Wins = signals.filter(s => !s.hitTp3 && s.winType !== 'TP3' && (s.hitTp2 || s.winType === 'TP2')).length;
+    const tp1Wins = signals.filter(s => !s.hitTp3 && !s.hitTp2 && s.winType !== 'TP3' && s.winType !== 'TP2' && (s.hitTp1 || s.winType === 'TP1')).length;
 
     const winCount = signals.filter(s => s.hitTp1 || s.hitTp2 || s.hitTp3 || (s.pnlPips && s.pnlPips > 0)).length;
     const lossCount = signals.filter(s => (s.status && s.status.includes('CẮT LỖ')) || (s.pnlPips && s.pnlPips < 0)).length;
@@ -2292,6 +2292,7 @@ class GoldTradingApp {
     }
     if (kpiBuySell) kpiBuySell.textContent = `${buyCount} Buy / ${sellCount} Sell`;
     if (kpiWin) kpiWin.textContent = winCount;
+    if (kpiTpBreakdown) kpiTpBreakdown.textContent = `TP1: ${tp1Wins} | TP2: ${tp2Wins} | TP3: ${tp3Wins}`;
     if (kpiLoss) kpiLoss.textContent = lossCount;
     if (kpiWinRate) kpiWinRate.textContent = `${winRate}%`;
 
