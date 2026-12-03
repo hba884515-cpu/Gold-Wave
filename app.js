@@ -110,6 +110,8 @@ class GoldTradingApp {
     this.candleSeries = null;
     this.fastEmaSeries = null; // EMA 20 (Aqua)
     this.slowEmaSeries = null; // EMA 50 (Red)
+    this.supertrendBullSeries = null; // Supertrend (10,3) Tăng
+    this.supertrendBearSeries = null; // Supertrend (10,3) Giảm
     this.priceLines = [];
     this.lastIndicatorResult = null;
 
@@ -342,10 +344,7 @@ class GoldTradingApp {
 
       const result = window.Indicators.runPineScriptLogic(liveBars);
       if (result) {
-        this.lastIndicatorResult = result;
-        if (this.fastEmaSeries && result.fastEMAList) this.fastEmaSeries.setData(result.fastEMAList);
-        if (this.slowEmaSeries && result.slowEMAList) this.slowEmaSeries.setData(result.slowEMAList);
-        if (this.candleSeries && result.markers) this.candleSeries.setMarkers(result.markers);
+        this.applyIndicatorSeries(result);
         this.renderSvgOverlay(result.swBoxes, result.tradeLines);
         if (result.snapshot) {
           this.updatePineDashboardUI(result.snapshot);
@@ -390,10 +389,7 @@ class GoldTradingApp {
 
         const result = window.Indicators.runPineScriptLogic(currentBars);
         if (result) {
-          this.lastIndicatorResult = result;
-          if (this.fastEmaSeries && result.fastEMAList) this.fastEmaSeries.setData(result.fastEMAList);
-          if (this.slowEmaSeries && result.slowEMAList) this.slowEmaSeries.setData(result.slowEMAList);
-          if (this.candleSeries && result.markers) this.candleSeries.setMarkers(result.markers);
+          this.applyIndicatorSeries(result);
           this.renderSvgOverlay(result.swBoxes, result.tradeLines);
           if (result.snapshot) {
             this.updatePineDashboardUI(result.snapshot);
@@ -547,6 +543,25 @@ class GoldTradingApp {
       lineWidth: 2,
       priceLineVisible: false,
       title: 'EMA 50 (Đỏ)',
+    });
+
+    // Dải Supertrend (ATR 10, 3.0): Xanh đỡ tăng / Đỏ đè giảm bám trực tiếp theo nến
+    this.supertrendBullSeries = this.chart.addLineSeries({
+      color: '#10b981',
+      lineWidth: 2,
+      lineType: LightweightCharts.LineType.WithSteps,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      title: 'ST(10,3) Tăng',
+    });
+
+    this.supertrendBearSeries = this.chart.addLineSeries({
+      color: '#f43f5e',
+      lineWidth: 2,
+      lineType: LightweightCharts.LineType.WithSteps,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      title: 'ST(10,3) Giảm',
     });
 
     // Crosshair movement handler for live OHLC tooltip
@@ -744,32 +759,47 @@ class GoldTradingApp {
     }
   }
 
-  // 3. Tính toán toàn bộ Pine Script v5 và vẽ lên biểu đồ
-  renderIndicators() {
-    if (!this.bars || this.bars.length < 50) return;
-
-    const result = window.Indicators.runPineScriptLogic(this.bars);
+  // Cập nhật đồng bộ EMA20, EMA50, Supertrend(10,3) và Markers lên biểu đồ
+  applyIndicatorSeries(result) {
     if (!result) return;
     this.lastIndicatorResult = result;
-
-    // Đồng bộ toàn bộ các lịch sử tín hiệu BUY / SELL từ thứ 2 đến hiện tại vào Signal Engine
-    if (window.signalEngine) {
-      window.signalEngine.syncTradeLines(result, this.bars);
-    }
-
-    // Vẽ EMA 20 và EMA 50
     if (this.fastEmaSeries && result.fastEMAList) {
       this.fastEmaSeries.setData(result.fastEMAList);
     }
     if (this.slowEmaSeries && result.slowEMAList) {
       this.slowEmaSeries.setData(result.slowEMAList);
     }
-
-    // Vẽ các nhãn tín hiệu: BUY ENTRY, SELL ENTRY, TP1, TP2, TP3, SUY YẾU, END, PHÁ SW
+    if (this.supertrendBullSeries && result.supertrendBullList) {
+      this.supertrendBullSeries.setData(result.supertrendBullList);
+    }
+    if (this.supertrendBearSeries && result.supertrendBearList) {
+      this.supertrendBearSeries.setData(result.supertrendBearList);
+    }
     if (this.candleSeries && result.markers) {
       const sortedMarkers = [...result.markers].sort((a, b) => a.time - b.time);
       this.candleSeries.setMarkers(sortedMarkers);
     }
+    const stEl = document.getElementById('ohlc-supertrend');
+    if (stEl && result.snapshot && result.snapshot.supertrendPrice !== null && result.snapshot.supertrendPrice !== undefined) {
+      const isBull = result.snapshot.supertrendDir === 'BULL';
+      stEl.textContent = `${isBull ? '▲' : '▼'} $${Number(result.snapshot.supertrendPrice).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      stEl.className = isBull ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+    }
+  }
+
+  // 3. Tính toán toàn bộ Pine Script v5 và vẽ lên biểu đồ
+  renderIndicators() {
+    if (!this.bars || this.bars.length < 50) return;
+
+    const result = window.Indicators.runPineScriptLogic(this.bars);
+    if (!result) return;
+
+    // Đồng bộ toàn bộ các lịch sử tín hiệu BUY / SELL từ thứ 2 đến hiện tại vào Signal Engine
+    if (window.signalEngine) {
+      window.signalEngine.syncTradeLines(result, this.bars);
+    }
+
+    this.applyIndicatorSeries(result);
 
     // Vẽ các đường PriceLine trên cột thang đo giá bên phải (Right Price Scale)
     this.updatePriceScaleLines(result.snapshot);

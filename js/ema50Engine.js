@@ -82,6 +82,70 @@
     return out;
   }
 
+  function calculateSupertrend(bars, period = 10, multiplier = 3.0) {
+    const out = new Array(bars ? bars.length : 0).fill(null);
+    if (!bars || bars.length < period + 2) return out;
+
+    const atrArr = calculateATRArray(bars, period);
+    let prevFinalUpper = null;
+    let prevFinalLower = null;
+    let prevDir = 1;
+
+    for (let i = 0; i < bars.length; i++) {
+      const atr = atrArr[i];
+      if (atr === null || atr === undefined || isNaN(atr)) continue;
+
+      const b = bars[i];
+      const hl2 = (Number(b.high) + Number(b.low)) / 2;
+      const basicUpper = hl2 + multiplier * atr;
+      const basicLower = hl2 - multiplier * atr;
+
+      if (prevFinalUpper === null || prevFinalLower === null) {
+        prevFinalUpper = basicUpper;
+        prevFinalLower = basicLower;
+        prevDir = Number(b.close) >= hl2 ? 1 : -1;
+        out[i] = {
+          time: b.time,
+          value: prevDir === 1 ? prevFinalLower : prevFinalUpper,
+          dir: prevDir,
+          flipped: false,
+          finalUpper: prevFinalUpper,
+          finalLower: prevFinalLower
+        };
+        continue;
+      }
+
+      const prevClose = Number(bars[i - 1].close);
+      const finalUpper = (basicUpper < prevFinalUpper || prevClose > prevFinalUpper) ? basicUpper : prevFinalUpper;
+      const finalLower = (basicLower > prevFinalLower || prevClose < prevFinalLower) ? basicLower : prevFinalLower;
+
+      let dir = prevDir;
+      if (prevDir === -1 && Number(b.close) > prevFinalUpper) {
+        dir = 1;
+      } else if (prevDir === 1 && Number(b.close) < prevFinalLower) {
+        dir = -1;
+      }
+
+      const flipped = dir !== prevDir;
+      const val = dir === 1 ? finalLower : finalUpper;
+
+      out[i] = {
+        time: b.time,
+        value: val,
+        dir,
+        flipped,
+        finalUpper,
+        finalLower
+      };
+
+      prevFinalUpper = finalUpper;
+      prevFinalLower = finalLower;
+      prevDir = dir;
+    }
+
+    return out;
+  }
+
   function extractSwings(bars, endIdx, pivotLen = 3) {
     const swingHighs = [];
     const swingLows = [];
@@ -373,6 +437,13 @@
     const ema50Arr = calculateEMAArray(bars, 50);
     const atrArr = calculateATRArray(bars, 14);
     const rsiArr = calculateRSIArray(bars, 14);
+    const stArr = calculateSupertrend(bars, 10, 3.0);
+    const stClosed = stArr[evalIdx] || null;
+    const stLive = stArr[bars.length - 1] || stClosed;
+    let stRecentlyFlipped = false;
+    for (let k = Math.max(0, evalIdx - 4); k <= evalIdx; k++) {
+      if (stArr[k] && stArr[k].flipped) { stRecentlyFlipped = true; break; }
+    }
 
     const rsi = rsiArr[evalIdx] !== null ? rsiArr[evalIdx] : 50;
     const isRsiOverbought = rsi >= 68; // Quá mua -> Chặn mua đuổi đỉnh cản
@@ -748,6 +819,22 @@
       : (best.mtf && best.mtf.tfs && best.mtf.tfs.m5 && best.mtf.tfs.m5.dir === 'BULL');
 
     const rsiFilterOK = dirIsBuy ? !isRsiOverbought : !isRsiOversold;
+
+    // Hợp lưu Supertrend (ATR 10, 3.0) cùng EMA20/50:
+    // Nếu nến đóng VÀ giá live vẫn bị Supertrend đè ngược chiều -> Chặn bẫy đảo chiều sớm (Bull/Bear Trap)
+    const stTargetDir = dirIsBuy ? 1 : -1;
+    const stDirMatch = stClosed ? (stClosed.dir === stTargetDir) : true;
+    const stLiveBreak = stClosed ? (dirIsBuy ? (livePrice > stClosed.value) : (livePrice < stClosed.value)) : true;
+    const stLiveFlip = stLive ? (stLive.dir === stTargetDir) : false;
+    const supertrendOK = rangeReversal ? true : (stDirMatch || stLiveFlip || stLiveBreak);
+
+    if (!rangeReversal && stDirMatch && !isChop && (!isSideway || isBreakoutUp || isBreakoutDown)) {
+      const stBonus = stRecentlyFlipped ? 4 : 2;
+      finalScore = Math.min(100, finalScore + stBonus);
+      if (finalScore >= 90) signalQualityState = 'STRONG SETUP';
+      else if (finalScore >= 75) signalQualityState = 'CONFIRMED';
+    }
+
     const minEmitScore = assetCfg.waveType === 'SCALP' ? 80 : 78;
 
     const trendEmitOK =
@@ -756,6 +843,7 @@
       finalScore >= minEmitScore &&
       !overextended &&
       rsiFilterOK &&
+      supertrendOK &&
       dRatioOK &&
       best.crossGuardPassed &&
       best.breakdown.candleConfirm >= 8 &&
@@ -772,7 +860,7 @@
       signalQualityState = 'WAIT';
     }
 
-    // Tính Stop Loss & TP theo Cấu trúc giá + đệm ATR động (tránh quét râu M5/M15)
+    // Tính Stop Loss & TP theo Cấu trúc giá + dải đỡ Supertrend + đệm ATR động (tránh quét râu M5/M15)
     let slPrice, tp1Price, tp2Price, tp3Price, invalidationPrice;
     const atrSlFloor = atr * (assetCfg.waveType === 'SCALP' ? 0.85 : 1.05);
     const effectiveMinSl = Math.max(assetCfg.minSl, atrSlFloor);
@@ -787,7 +875,9 @@
       tp3Price = +(dirIsBuy ? livePrice + boxTp1 * 2.4 : livePrice - boxTp1 * 2.4).toFixed(dec);
     } else if (dirIsBuy) {
       const structLow = structure.lastSwingLow || (ema50 - atr * 0.8);
-      const rawSlDist = (livePrice - structLow) + atr * 0.35;
+      const stSupport = (stClosed && stClosed.dir === 1 && stClosed.value < livePrice) ? (stClosed.value - atr * 0.15) : structLow;
+      const anchorLow = Math.min(structLow, stSupport);
+      const rawSlDist = (livePrice - anchorLow) + atr * 0.30;
       const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, rawSlDist));
       slPrice = +(livePrice - clampedSlDist).toFixed(dec);
       invalidationPrice = +(structLow).toFixed(dec);
@@ -801,7 +891,9 @@
       tp3Price = +(livePrice + tp3Dist).toFixed(dec);
     } else {
       const structHigh = structure.lastSwingHigh || (ema50 + atr * 0.8);
-      const rawSlDist = (structHigh - livePrice) + atr * 0.35;
+      const stResist = (stClosed && stClosed.dir === -1 && stClosed.value > livePrice) ? (stClosed.value + atr * 0.15) : structHigh;
+      const anchorHigh = Math.max(structHigh, stResist);
+      const rawSlDist = (anchorHigh - livePrice) + atr * 0.30;
       const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, rawSlDist));
       slPrice = +(livePrice + clampedSlDist).toFixed(dec);
       invalidationPrice = +(structHigh).toFixed(dec);
@@ -819,6 +911,7 @@
     if (isChop) blockReasons.push(`Thị trường nhiễu CHOP (${chopSigns}/5 dấu hiệu, D=${dRatio})`);
     if (isSideway && !isBreakoutUp && !isBreakoutDown && !rangeReversal) blockReasons.push(`Đang Sideway biên [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}] (Chờ chạm biên rõ hoặc Breakout)`);
     if (!rsiFilterOK) blockReasons.push(`RSI ${dirIsBuy ? 'Quá mua' : 'Quá bán'} (${rsi}) -> Chặn ${dirIsBuy ? 'mua đuổi đỉnh' : 'bán đuổi đáy cản'}`);
+    if (!supertrendOK && stClosed) blockReasons.push(`Supertrend(10,3) đang ${stClosed.dir === 1 ? 'Xanh TĂNG' : 'Đỏ GIẢM'} ($${stClosed.value.toFixed(dec)}) — chưa đồng thuận ${activeDirection} cùng EMA`);
     if (!dRatioOK) blockReasons.push(`Khoảng cách EMA hẹp (D=${dRatio} < ${assetCfg.minD} chuẩn ${assetCfg.key.toUpperCase()})`);
     if (overextended) blockReasons.push(`Giá cách EMA20 quá xa (${stretchATR}x ATR > ${assetCfg.maxStretchAtr}x) -> Chặn đu đỉnh/đáy`);
     if (!best.crossGuardPassed && !rangeReversal) blockReasons.push('Giao cắt EMA20/50 chưa qua kiểm chứng 5 bước');
@@ -830,10 +923,11 @@
     if (mtfM5Opposing && !rangeReversal) blockReasons.push(`Khung M5 đang đi ngược hướng (${best.mtf.summary})`);
     if (finalScore < minEmitScore) blockReasons.push(`Điểm chất lượng ${finalScore}/100 (< ${minEmitScore} SNIPER)`);
 
+    const stSummaryTag = stClosed ? ` • ST(10,3) ${dirIsBuy ? '↑' : '↓'} $${stClosed.value.toFixed(dec)}` : '';
     const reasonText = shouldEmit
       ? (rangeReversal
           ? `[SIDEWAY RANGE ${finalScore}/100] • Đảo chiều biên ${dirIsBuy ? 'dưới' : 'trên'} [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}] • Nến từ chối biên rõ • SL ngoài biên $${slPrice}`
-          : `[${signalQualityState} ${finalScore}/100] • Trạng thái: ${marketStateLabel} • Cấu trúc: ${structure.label} • D=${dRatio} • ${best.mtf.summary} • SL đặt theo cấu trúc sau mốc vô hiệu hóa $${invalidationPrice}`)
+          : `[${signalQualityState} ${finalScore}/100] • Trạng thái: ${marketStateLabel} • Cấu trúc: ${structure.label} • D=${dRatio} • ${best.mtf.summary}${stSummaryTag} • SL đặt theo cấu trúc sau mốc vô hiệu hóa $${invalidationPrice}`)
       : `[${signalQualityState} ${finalScore}/100] • ${marketStateLabel} • ${blockReasons[0] || 'Đang chờ hội tụ đủ điều kiện'}`;
 
     return {
@@ -859,6 +953,12 @@
       atr: +atr.toFixed(dec),
       ema20Slope: +ema20Slope1.toFixed(4),
       ema50Slope: +ema50Slope1.toFixed(4),
+      supertrend: stClosed ? {
+        value: +stClosed.value.toFixed(dec),
+        dir: stClosed.dir === 1 ? 'BULL' : 'BEAR',
+        flipped: !!stClosed.flipped,
+        recentFlip: stRecentlyFlipped
+      } : null,
       structure: structure.label,
       bos: structure.bos,
       choch: structure.choch,
@@ -883,6 +983,7 @@
   return {
     calculateEMAArray,
     calculateATRArray,
+    calculateSupertrend,
     extractSwings,
     detectStructure,
     evaluateMTFAlignment,

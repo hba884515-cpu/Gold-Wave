@@ -53,6 +53,14 @@ const Indicators = {
     return atr;
   },
 
+  // 2b. Chỉ báo Supertrend (ATR 10, Factor 3.0) dùng chung logic chuẩn EMA50Engine
+  calculateSupertrend(data, period = 10, multiplier = 3.0) {
+    if (typeof window !== 'undefined' && window.EMA50Engine && typeof window.EMA50Engine.calculateSupertrend === 'function') {
+      return window.EMA50Engine.calculateSupertrend(data, period, multiplier);
+    }
+    return [];
+  },
+
   // 3. Tính toán Swing High & Swing Low (Structure Engine - Pivot 5)
   calculatePivots(data, pivotLen = 5) {
     const swingHighs = [];
@@ -689,6 +697,9 @@ const Indicators = {
             })
           : null;
 
+        const stRaw = this.calculateSupertrend(bars, 10, 3.0);
+        const stLast = stRaw && stRaw.length ? stRaw[stRaw.length - 1] : null;
+
         latestV8Snapshot = {
           buySignal: ema50State && ema50State.ready ? (ema50State.shouldEmit && ema50State.direction === 'BUY') : !!buySignal,
           sellSignal: ema50State && ema50State.ready ? (ema50State.shouldEmit && ema50State.direction === 'SELL') : !!sellSignal,
@@ -706,11 +717,13 @@ const Indicators = {
           reversal: reversalStatus,
           endState: activeDirection === null ? 'KẾT THÚC' : 'CHƯA',
 
-          // Chi tiết kỹ thuật + EMA20-EMA50 Market State Engine
+          // Chi tiết kỹ thuật + EMA20-EMA50 + Supertrend(10,3) Market State Engine
           fastEMA: +fastEMA.toFixed(2),
           slowEMA: +slowEMA.toFixed(2),
           atr: +atr.toFixed(2),
           fastSlope: +fastSlope.toFixed(3),
+          supertrendPrice: stLast ? +stLast.value.toFixed(2) : (ema50State && ema50State.supertrend ? ema50State.supertrend.value : null),
+          supertrendDir: stLast ? (stLast.dir === 1 ? 'BULL' : 'BEAR') : (ema50State && ema50State.supertrend ? ema50State.supertrend.dir : null),
           entryPrice,
           tp1Price,
           tp2Price,
@@ -726,11 +739,28 @@ const Indicators = {
       }
     }
 
+    const stArr = this.calculateSupertrend(bars, 10, 3.0);
+    const supertrendBullList = [];
+    const supertrendBearList = [];
+    for (let k = 0; k < bars.length; k++) {
+      const st = stArr[k];
+      if (!st) continue;
+      if (st.dir === 1) {
+        supertrendBullList.push({ time: st.time, value: +st.value.toFixed(3) });
+        supertrendBearList.push({ time: st.time });
+      } else {
+        supertrendBullList.push({ time: st.time });
+        supertrendBearList.push({ time: st.time, value: +st.value.toFixed(3) });
+      }
+    }
+
     return {
       snapshot: latestV8Snapshot,
       markers,
       fastEMAList,
       slowEMAList,
+      supertrendBullList,
+      supertrendBearList,
       swBoxes,
       tradeLines,
       eventsLog,
