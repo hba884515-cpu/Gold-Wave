@@ -5217,443 +5217,167 @@ function startServerSignalEngine() {
           if (!trade.bottomPrice || price < trade.bottomPrice) trade.bottomPrice = price;
 
           const isBuy = trade.type === 'BUY';
+          const sign = isBuy ? 1 : -1;
+          const actionVerb = isBuy ? 'MUA' : 'BÁN';
+          const dec = cfg.key === 'btc' ? 0 : 2;
           const isScalp = trade.strategyType === 'scalp' || trade.waveType === 'SCALP';
-          const tp1TargetDist = Math.abs((trade.tp1 || (isBuy ? trade.entry + 6.0 : trade.entry - 6.0)) - trade.entry);
+          const profitDelta = sign * (price - trade.entry);
+          const tp1TargetDist = Math.max(0.01, Math.abs((trade.tp1 || (trade.entry + sign * 8.0)) - trade.entry));
 
-          // Chỉ kéo SL Hòa Vốn khi giá đã đi được >= 80% quãng đường tới TP1 (để đủ không gian cho nhịp retest)
-          const earlyBreakevenThreshold = isScalp
-            ? Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 550 : (cfg.key === 'xag' ? 0.40 : 5.0))
-            : Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 900 : (cfg.key === 'xag' ? 0.60 : 7.5));
+          const calcPnl = (assetKey, rawDiff) => {
+            const p = assetKey === 'btc' ? Math.round(rawDiff / 10) : (assetKey === 'xag' ? Math.round(rawDiff * 100) : Math.round(rawDiff * 10));
+            const u = assetKey === 'btc' ? Math.round(p * 10) : (assetKey === 'xag' ? Math.round(p * 50) : Math.round(p * 10));
+            return { pips: p, usd: u };
+          };
+          const syncSignalPatch = (patch) => {
+            const sig = signalsDB.find(s => s && s.id === trade.id);
+            if (sig) { Object.assign(sig, patch); saveJSON(SIGNALS_DB_FILE, signalsDB); }
+            const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
+            if (sSig) { Object.assign(sSig, patch); saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB); }
+          };
+          const emitTradeUpdate = (update) => {
+            sseClients.forEach(client => {
+              try { client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update })}\n\n`); } catch (e) {}
+            });
+          };
 
-          const breakevenDelta = isScalp
-            ? ((cfg.key === 'btc') ? 100 : (cfg.key === 'xag' ? 0.08 : 1.0))
-            : ((cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 0.12 : 1.5));
+          // Nấc 1: Chỉ kéo về Hòa Vốn bù phí khi giá đạt >= 88% quãng TP1 (tránh bị giật râu liếm SL dương +1.5 giá quá sớm)
+          const earlyBeThreshold = tp1TargetDist * 0.88;
+          const feeBeDelta = cfg.key === 'btc' ? 40 : (cfg.key === 'xag' ? 0.04 : 0.35);
 
-          if (isBuy) {
-            const profitDelta = price - trade.entry;
+          if (!trade.hitTp1 && !trade.trailedToBreakeven && profitDelta >= earlyBeThreshold) {
+            trade.trailedToBreakeven = true;
+            trade.sl = +(trade.entry + sign * feeBeDelta).toFixed(dec);
+            const beStatus = 'ĐANG CHẠY (Đã khóa Hòa Vốn 🛡️)';
+            syncSignalPatch({ trailedToBreakeven: true, sl: trade.sl, status: beStatus });
+            emitTradeUpdate({ id: trade.id, statusType: 'TRAILED_SL', triggerPrice: price, sl: trade.sl });
+            const curPnl = calcPnl(cfg.key, profitDelta);
+            addNotification('SIGNAL', `🛡️ KHÓA HÒA VỐN BẢO TOÀN VỐN: ${actionVerb} ${cfg.pair}`, `✅ Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã chạy +${curPnl.pips} pips (gần TP1). Đã dời SL về hòa vốn bù phí $${trade.sl.toFixed(dec)} giữ không gian gồng tới TP1!`);
+          }
 
-            // Tự động kéo SL Hòa vốn / SL Dương sớm khi lãi đạt ngưỡng
-            if (!trade.hitTp1 && !trade.trailedToBreakeven && profitDelta >= earlyBreakevenThreshold) {
-              trade.trailedToBreakeven = true;
-              trade.sl = +(trade.entry + breakevenDelta).toFixed(2);
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.trailedToBreakeven = true;
-                sig.sl = trade.sl;
-                sig.status = isScalp ? 'ĐANG CHẠY (Khóa SL Dương +8p 🛡️)' : 'ĐANG CHẠY (Đã khóa SL Hòa Vốn 🛡️)';
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.trailedToBreakeven = true;
-                sSig.sl = trade.sl;
-                sSig.status = isScalp ? 'ĐANG CHẠY (Khóa SL Dương +8p 🛡️)' : 'ĐANG CHẠY (Đã khóa SL Hòa Vốn 🛡️)';
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TRAILED_SL', triggerPrice: price, sl: trade.sl } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: MUA ${cfg.pair}`, `✅ Lệnh MUA tại $${trade.entry.toFixed(2)} (${isScalp ? 'Sóng Nhỏ M5' : 'Sóng Lớn M15'}) đã có lãi +${profitDelta.toFixed(1)} giá (+${Math.round(profitDelta * 10)} pips). Đã tự động dời SL về $${trade.sl.toFixed(2)} an toàn tuyệt đối!`);
+          // Nấc 2: Đạt TP1 thực tế -> Dời SL Dương khóa lãi thực (~45% quãng TP1) & tiếp tục gồng TP2
+          if (!trade.hitTp1 && (isBuy ? price >= trade.tp1 : price <= trade.tp1)) {
+            trade.hitTp1 = true;
+            const minLock = isScalp
+              ? (cfg.key === 'btc' ? 280 : (cfg.key === 'xag' ? 0.22 : 2.5))
+              : (cfg.key === 'btc' ? 400 : (cfg.key === 'xag' ? 0.30 : 3.6));
+            const lockDelta = Math.max(minLock, tp1TargetDist * 0.45);
+            const candidateSl = +(trade.entry + sign * lockDelta).toFixed(dec);
+            if (isBuy ? (!trade.sl || candidateSl > trade.sl) : (!trade.sl || candidateSl < trade.sl)) {
+              trade.sl = candidateSl;
             }
+            const tp1Pnl = calcPnl(cfg.key, Math.abs(trade.tp1 - trade.entry));
+            const tp1Status = isScalp
+              ? `ĐẠT TP1 SCALP (+${tp1Pnl.pips}p ✓) ➔ Gồng TP2`
+              : (cfg.key === 'btc'
+                ? `ĐANG CHẠY (Đạt TP1 +$${Math.round(tp1TargetDist).toLocaleString('en-US')} ✓ ➔ Gồng TP2 🚀)`
+                : (cfg.key === 'xag' ? `ĐANG CHẠY (Đạt TP1 +${tp1Pnl.pips}p ✓ ➔ Gồng TP2 🚀)` : `ĐANG CHẠY (Đạt TP1 +${tp1Pnl.pips}p ✓ ➔ Gồng TP2 🚀)`));
 
-            // ĐẠT TP1: CHỈ kích hoạt khi GIÁ LIVE THỰC TẾ chạm mốc TP1 (price >= trade.tp1), tuyệt đối không dùng giá cũ/đỉnh nến cũ
-            if (!trade.hitTp1 && price >= trade.tp1) {
-              trade.hitTp1 = true;
-              const lockDelta = isScalp
-                ? (cfg.key === 'btc' ? 250 : (cfg.key === 'xag' ? 0.20 : 2.0))
-                : (cfg.key === 'btc' ? 500 : (cfg.key === 'xag' ? 0.40 : 4.0));
-              trade.sl = +(trade.entry + lockDelta).toFixed(2);
-              const winPips = isScalp ? (cfg.key === 'btc' ? 700 : (cfg.key === 'xag' ? 50 : 50)) : cfg.tp1Pips;
-              const winUsd = isScalp ? (cfg.key === 'btc' ? 700 : (cfg.key === 'xag' ? 2500 : 500)) : cfg.tp1Usd;
-              const tp1Status = isScalp ? 'ĐẠT TP1 SCALP (+50p ✓) ➔ Gồng TP2' : (cfg.key === 'btc' ? 'ĐANG CHẠY (Đạt TP1 ✓ ➔ Gồng TP2 🚀)' : (cfg.key === 'xag' ? 'ĐANG CHẠY (Đạt TP1 ✓ ➔ Gồng TP2 🚀)' : 'ĐANG CHẠY (Đạt TP1 +10 ✓ ➔ Gồng TP2 🚀)'));
+            syncSignalPatch({ hitTp1: true, winType: 'TP1', status: tp1Status, sl: trade.sl, pnlPips: tp1Pnl.pips, pnlUsd: tp1Pnl.usd });
+            emitTradeUpdate({ id: trade.id, statusType: 'TP1_RIDE', triggerPrice: price, sl: trade.sl, pnlPips: tp1Pnl.pips, pnlUsd: tp1Pnl.usd });
+            addNotification('SIGNAL', `🎯 ĐẠT TP1 ➔ KÉO SL DƯƠNG (GỒNG TP2 🚀): ${actionVerb} ${cfg.pair}`, `✅ Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã ĐẠT TP1 tại $${price.toFixed(dec)} (+${tp1Pnl.pips} pips / +$${tp1Pnl.usd}). Đã kéo SL Dương lên $${trade.sl.toFixed(dec)} bảo toàn lãi!`);
+          }
 
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.hitTp1 = true;
-                sig.winType = 'TP1';
-                sig.status = tp1Status;
-                sig.sl = trade.sl;
-                sig.pnlPips = winPips;
-                sig.pnlUsd = winUsd;
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.hitTp1 = true;
-                sSig.status = tp1Status;
-                sSig.sl = trade.sl;
-                sSig.pnlPips = winPips;
-                sSig.pnlUsd = winUsd;
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP1_RIDE', triggerPrice: price, sl: trade.sl, pnlPips: winPips, pnlUsd: winUsd } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🎯 ĐẠT TP1 ➔ KÉO SL DƯƠNG (GỒNG TP2 🚀): MUA ${cfg.pair}`, `✅ Lệnh MUA tại $${trade.entry.toFixed(2)} (${isScalp ? 'Sóng Nhỏ M5' : 'Sóng Lớn M15'}) đã ĐẠT TP1 tại $${price.toFixed(2)} (+${winPips} pips)! Hệ thống đã dời SL lên $${trade.sl.toFixed(2)} để bảo toàn lãi và tiếp tục gồng lệnh tới TP2!`);
-            }
-            if (trade.hitTp1 && !trade.hitTp2 && price >= trade.tp2) {
-              trade.hitTp2 = true;
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.hitTp1 = true;
-                sig.hitTp2 = true;
-                sig.winType = 'TP2';
-                sig.status = (cfg.key === 'btc') ? 'TP2 +2,500 ✓' : (cfg.key === 'xag' ? 'TP2 +160 pips ✓' : 'TP2 +20 ✓');
-                sig.pnlPips = cfg.tp2Pips;
-                sig.pnlUsd = cfg.tp2Usd;
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.hitTp1 = true;
-                sSig.hitTp2 = true;
-                sSig.status = (cfg.key === 'btc') ? 'TP2 +2,500 ✓' : (cfg.key === 'xag' ? 'TP2 +160 pips ✓' : 'TP2 +20 ✓');
-                sSig.pnlPips = cfg.tp2Pips;
-                sSig.pnlUsd = cfg.tp2Usd;
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP2', triggerPrice: price, pnlPips: cfg.tp2Pips, pnlUsd: cfg.tp2Usd } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🎯 CHỐT LỜI TP2: MUA ${cfg.pair}`, `🔥 Lệnh MUA tại $${trade.entry.toFixed(2)} đã ĐẠT CHỐT LỜI TP2 tại $${price.toFixed(2)}! (+${cfg.tp2Pips} pips / +$${cfg.tp2Usd} USD)`);
-            }
-            if (trade.hitTp2 && !trade.hitTp3 && price >= trade.tp3) {
-              trade.hitTp3 = true;
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.hitTp1 = true;
-                sig.hitTp2 = true;
-                sig.hitTp3 = true;
-                sig.winType = 'TP3';
-                sig.status = (cfg.key === 'btc') ? 'TP3 +4,000 (Trọn Sóng 🎯)' : (cfg.key === 'xag' ? 'TP3 +280 pips (Trọn Sóng 🎯)' : 'TP3 +30 (Trọn Sóng 🎯)');
-                sig.pnlPips = cfg.tp3Pips;
-                sig.pnlUsd = cfg.tp3Usd;
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.hitTp1 = true;
-                sSig.hitTp2 = true;
-                sSig.hitTp3 = true;
-                sSig.status = (cfg.key === 'btc') ? 'TP3 +4,000 (Trọn Sóng 🎯)' : (cfg.key === 'xag' ? 'TP3 +280 pips (Trọn Sóng 🎯)' : 'TP3 +30 (Trọn Sóng 🎯)');
-                sSig.pnlPips = cfg.tp3Pips;
-                sSig.pnlUsd = cfg.tp3Usd;
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP3', triggerPrice: price, pnlPips: cfg.tp3Pips, pnlUsd: cfg.tp3Usd } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🏆 CHỐT LỜI TP3 KHỦNG (Trọn Sóng 🎯): MUA ${cfg.pair}`, `🔥 Lệnh MUA tại $${trade.entry.toFixed(2)} ĐẠT MỤC TIÊU TỐI ĐA TP3 tại $${price.toFixed(2)} (+${cfg.tp3Pips} pips / +$${cfg.tp3Usd} USD)!`);
-              serverActiveTrades[cfg.key] = null;
-            }
-            // 🛑 CẮT LỖ CHỈ ĐƯỢC PHÉP ĐO THEO GIÁ LIVE THỰC TẾ (price <= trade.sl)
-            if (price <= trade.sl) {
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (trade.hitTp1) {
-                const bPips = (cfg.key === 'btc') ? 50 : (cfg.key === 'xag' ? 40 : 50);
-                const bUsd = (cfg.key === 'btc') ? 500 : (cfg.key === 'xag' ? 2000 : 500);
-                if (sig) {
-                  sig.winType = 'TP1';
-                  sig.status = 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️';
-                  sig.pnlPips = bPips;
-                  sig.pnlUsd = bUsd;
-                  sig.reason = `Giá quay đầu chạm mốc SL Dương tại $${price.toFixed(2)}, bảo toàn trọn vẹn lợi nhuận TP1 an toàn (+${bPips} pips)`;
-                  saveJSON(SIGNALS_DB_FILE, signalsDB);
-                }
-                const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-                if (sSig) {
-                  sSig.winType = 'TP1';
-                  sSig.status = 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️';
-                  sSig.pnlPips = bPips;
-                  sSig.pnlUsd = bUsd;
-                  saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-                }
-                sseClients.forEach(client => {
-                  try {
-                    client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP1_SL_SECURED', triggerPrice: price, pnlPips: bPips, pnlUsd: bUsd } })}\n\n`);
-                  } catch(e) {}
-                });
-                addNotification('SIGNAL', `🛡️ CHỐT LÃI TP1 / SL DƯƠNG: MUA ${cfg.pair}`, `🛡️ Lệnh MUA chạm SL dời tại $${price.toFixed(2)}. Khóa chặt an toàn (+${bPips} pips / +$${bUsd} USD)!`);
-                serverActiveTrades[cfg.key] = null;
-              } else if (trade.trailedToBreakeven || (sig && sig.trailedToBreakeven)) {
-                const bPips = (cfg.key === 'btc') ? 15 : (cfg.key === 'xag' ? 15 : 15);
-                const bUsd = (cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 750 : 150);
-                if (sig) {
-                  sig.winType = 'BREAKEVEN';
-                  sig.status = 'CHỐT HÒA VỐN / SL DƯƠNG 🛡️';
-                  sig.pnlPips = bPips;
-                  sig.pnlUsd = bUsd;
-                  sig.reason = `Giá chạm mốc SL Dương tại $${price.toFixed(2)}, bảo toàn lợi nhuận an toàn (+${bPips} pips / +$${bUsd} USD)`;
-                  saveJSON(SIGNALS_DB_FILE, signalsDB);
-                }
-                const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-                if (sSig) {
-                  sSig.winType = 'BREAKEVEN';
-                  sSig.status = 'CHỐT HÒA VỐN / SL DƯƠNG 🛡️';
-                  sSig.pnlPips = bPips;
-                  sSig.pnlUsd = bUsd;
-                  saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-                }
-                sseClients.forEach(client => {
-                  try {
-                    client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'BREAKEVEN', triggerPrice: price, pnlPips: bPips, pnlUsd: bUsd } })}\n\n`);
-                  } catch(e) {}
-                });
-                addNotification('SIGNAL', `🛡️ CHỐT HÒA VỐN / SL DƯƠNG: MUA ${cfg.pair}`, `🛡️ Lệnh MUA chạm SL dời tại $${price.toFixed(2)}. Bảo toàn vốn an toàn (+${bPips} pips / +$${bUsd} USD)!`);
-                serverActiveTrades[cfg.key] = null;
-              } else {
-                if (sig) {
-                  sig.winType = 'LOSS';
-                  sig.status = 'CẮT LỖ AN TOÀN (SL)';
-                  sig.pnlPips = cfg.slPips;
-                  sig.pnlUsd = cfg.slUsd;
-                  saveJSON(SIGNALS_DB_FILE, signalsDB);
-                }
-                const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-                if (sSig) {
-                  sSig.winType = 'LOSS';
-                  sSig.status = 'CẮT LỖ AN TOÀN (SL)';
-                  sSig.pnlPips = cfg.slPips;
-                  sSig.pnlUsd = cfg.slUsd;
-                  saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-                }
-                sseClients.forEach(client => {
-                  try {
-                    client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'SL', triggerPrice: price, pnlPips: cfg.slPips, pnlUsd: cfg.slUsd } })}\n\n`);
-                  } catch(e) {}
-                });
-                addNotification('SIGNAL', `🛑 NGỪNG LỆNH MUA (THOÁT LỆNH AN TOÀN)`, `⚠️ Giá chạm mốc cắt lỗ $${price.toFixed(2)}. Chú ý thoát lệnh bảo toàn vốn.`);
-                serverActiveTrades[cfg.key] = null;
-              }
-            }
-          } else {
-            // SELL
-            const profitDelta = trade.entry - price;
-            const isScalp = trade.strategyType === 'scalp' || trade.waveType === 'SCALP';
-            const tp1TargetDist = Math.abs(trade.entry - (trade.tp1 || (trade.entry - 6.0)));
-
-            const earlyBreakevenThreshold = isScalp
-              ? Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 550 : (cfg.key === 'xag' ? 0.40 : 5.0))
-              : Math.max(tp1TargetDist * 0.80, (cfg.key === 'btc') ? 900 : (cfg.key === 'xag' ? 0.60 : 7.5));
-
-            const breakevenDelta = isScalp
-              ? ((cfg.key === 'btc') ? 100 : (cfg.key === 'xag' ? 0.08 : 1.0))
-              : ((cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 0.12 : 1.5));
-
-            // Tự động kéo SL Hòa vốn / SL Dương sớm khi lãi đạt ngưỡng
-            if (!trade.hitTp1 && !trade.trailedToBreakeven && profitDelta >= earlyBreakevenThreshold) {
-              trade.trailedToBreakeven = true;
-              trade.sl = +(trade.entry - breakevenDelta).toFixed(2);
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.trailedToBreakeven = true;
-                sig.sl = trade.sl;
-                sig.status = isScalp ? 'ĐANG CHẠY (Khóa SL Dương +8p 🛡️)' : 'ĐANG CHẠY (Đã khóa SL Hòa Vốn 🛡️)';
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.trailedToBreakeven = true;
-                sSig.sl = trade.sl;
-                sSig.status = isScalp ? 'ĐANG CHẠY (Khóa SL Dương +8p 🛡️)' : 'ĐANG CHẠY (Đã khóa SL Hòa Vốn 🛡️)';
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TRAILED_SL', triggerPrice: price, sl: trade.sl } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🛡️ KHÓA SL HÒA VỐN BẢO TOÀN VỐN: BÁN ${cfg.pair}`, `✅ Lệnh BÁN tại $${trade.entry.toFixed(2)} (${isScalp ? 'Sóng Nhỏ M5' : 'Sóng Lớn M15'}) đã có lãi +${profitDelta.toFixed(1)} giá (+${Math.round(profitDelta * 10)} pips). Đã tự động dời SL về $${trade.sl.toFixed(2)} an toàn tuyệt đối!`);
-            }
-
-            // ĐẠT TP1: CHỈ kích hoạt khi GIÁ LIVE THỰC TẾ chạm mốc TP1 (price <= trade.tp1), tuyệt đối không dùng giá cũ/đáy nến cũ
-            if (!trade.hitTp1 && price <= trade.tp1) {
-              trade.hitTp1 = true;
-              const lockDelta = isScalp
-                ? (cfg.key === 'btc' ? 250 : (cfg.key === 'xag' ? 0.20 : 2.0))
-                : (cfg.key === 'btc' ? 500 : (cfg.key === 'xag' ? 0.40 : 4.0));
-              trade.sl = +(trade.entry - lockDelta).toFixed(2);
-              const winPips = isScalp ? (cfg.key === 'btc' ? 700 : (cfg.key === 'xag' ? 50 : 50)) : cfg.tp1Pips;
-              const winUsd = isScalp ? (cfg.key === 'btc' ? 700 : (cfg.key === 'xag' ? 2500 : 500)) : cfg.tp1Usd;
-              const tp1Status = isScalp ? 'ĐẠT TP1 SCALP (+50p ✓) ➔ Gồng TP2' : (cfg.key === 'btc' ? 'ĐANG CHẠY (Đạt TP1 ✓ ➔ Gồng TP2 🚀)' : (cfg.key === 'xag' ? 'ĐANG CHẠY (Đạt TP1 ✓ ➔ Gồng TP2 🚀)' : 'ĐANG CHẠY (Đạt TP1 +10 ✓ ➔ Gồng TP2 🚀)'));
-
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.hitTp1 = true;
-                sig.winType = 'TP1';
-                sig.status = tp1Status;
-                sig.sl = trade.sl;
-                sig.pnlPips = winPips;
-                sig.pnlUsd = winUsd;
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.hitTp1 = true;
-                sSig.status = tp1Status;
-                sSig.sl = trade.sl;
-                sSig.pnlPips = winPips;
-                sSig.pnlUsd = winUsd;
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP1_RIDE', triggerPrice: price, sl: trade.sl, pnlPips: winPips, pnlUsd: winUsd } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🎯 ĐẠT TP1 ➔ KÉO SL DƯƠNG (GỒNG TP2 🚀): BÁN ${cfg.pair}`, `✅ Lệnh BÁN tại $${trade.entry.toFixed(2)} (${isScalp ? 'Sóng Nhỏ M5' : 'Sóng Lớn M15'}) đã ĐẠT TP1 tại $${price.toFixed(2)} (+${winPips} pips)! Hệ thống đã dời SL xuống $${trade.sl.toFixed(2)} để bảo toàn lãi và tiếp tục gồng lệnh tới TP2!`);
-            }
-            if (trade.hitTp1 && !trade.hitTp2 && price <= trade.tp2) {
-              trade.hitTp2 = true;
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.hitTp1 = true;
-                sig.hitTp2 = true;
-                sig.winType = 'TP2';
-                sig.status = (cfg.key === 'btc') ? 'TP2 +2,500 ✓' : (cfg.key === 'xag' ? 'TP2 +160 pips ✓' : 'TP2 +20 ✓');
-                sig.pnlPips = cfg.tp2Pips;
-                sig.pnlUsd = cfg.tp2Usd;
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.hitTp1 = true;
-                sSig.hitTp2 = true;
-                sSig.status = (cfg.key === 'btc') ? 'TP2 +2,500 ✓' : (cfg.key === 'xag' ? 'TP2 +160 pips ✓' : 'TP2 +20 ✓');
-                sSig.pnlPips = cfg.tp2Pips;
-                sSig.pnlUsd = cfg.tp2Usd;
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP2', triggerPrice: price, pnlPips: cfg.tp2Pips, pnlUsd: cfg.tp2Usd } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🎯 CHỐT LỜI TP2: BÁN ${cfg.pair}`, `🔥 Lệnh BÁN tại $${trade.entry.toFixed(2)} đã ĐẠT CHỐT LỜI TP2 tại $${price.toFixed(2)}! (+${cfg.tp2Pips} pips / +$${cfg.tp2Usd} USD)`);
-            }
-            if (trade.hitTp2 && !trade.hitTp3 && price <= trade.tp3) {
-              trade.hitTp3 = true;
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (sig) {
-                sig.hitTp1 = true;
-                sig.hitTp2 = true;
-                sig.hitTp3 = true;
-                sig.winType = 'TP3';
-                sig.status = (cfg.key === 'btc') ? 'TP3 +4,000 (Trọn Sóng 🎯)' : (cfg.key === 'xag' ? 'TP3 +280 pips (Trọn Sóng 🎯)' : 'TP3 +30 (Trọn Sóng 🎯)');
-                sig.pnlPips = cfg.tp3Pips;
-                sig.pnlUsd = cfg.tp3Usd;
-                saveJSON(SIGNALS_DB_FILE, signalsDB);
-              }
-              const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-              if (sSig) {
-                sSig.hitTp1 = true;
-                sSig.hitTp2 = true;
-                sSig.hitTp3 = true;
-                sSig.status = (cfg.key === 'btc') ? 'TP3 +4,000 (Trọn Sóng 🎯)' : (cfg.key === 'xag' ? 'TP3 +280 pips (Trọn Sóng 🎯)' : 'TP3 +30 (Trọn Sóng 🎯)');
-                sSig.pnlPips = cfg.tp3Pips;
-                sSig.pnlUsd = cfg.tp3Usd;
-                saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-              }
-              sseClients.forEach(client => {
-                try {
-                  client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP3', triggerPrice: price, pnlPips: cfg.tp3Pips, pnlUsd: cfg.tp3Usd } })}\n\n`);
-                } catch(e) {}
-              });
-              addNotification('SIGNAL', `🏆 CHỐT LỜI TP3 KHỦNG (Trọn Sóng 🎯): BÁN ${cfg.pair}`, `🔥 Lệnh BÁN tại $${trade.entry.toFixed(2)} ĐẠT MỤC TIÊU TỐI ĐA TP3 tại $${price.toFixed(2)} (+${cfg.tp3Pips} pips / +$${cfg.tp3Usd} USD)!`);
-              serverActiveTrades[cfg.key] = null;
-            }
-            // 🛑 CẮT LỖ CHỈ ĐƯỢC PHÉP ĐO THEO GIÁ LIVE THỰC TẾ (price >= trade.sl)
-            if (price >= trade.sl) {
-              const sig = signalsDB.find(s => s && s.id === trade.id);
-              if (trade.hitTp1) {
-                const bPips = (cfg.key === 'btc') ? 50 : (cfg.key === 'xag' ? 40 : 50);
-                const bUsd = (cfg.key === 'btc') ? 500 : (cfg.key === 'xag' ? 2000 : 500);
-                if (sig) {
-                  sig.winType = 'TP1';
-                  sig.status = 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️';
-                  sig.pnlPips = bPips;
-                  sig.pnlUsd = bUsd;
-                  sig.reason = `Giá quay đầu chạm mốc SL Dương tại $${price.toFixed(2)}, bảo toàn trọn vẹn lợi nhuận TP1 an toàn (+${bPips} pips)`;
-                  saveJSON(SIGNALS_DB_FILE, signalsDB);
-                }
-                const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-                if (sSig) {
-                  sSig.winType = 'TP1';
-                  sSig.status = 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️';
-                  sSig.pnlPips = bPips;
-                  sSig.pnlUsd = bUsd;
-                  saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-                }
-                sseClients.forEach(client => {
-                  try {
-                    client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'TP1_SL_SECURED', triggerPrice: price, pnlPips: bPips, pnlUsd: bUsd } })}\n\n`);
-                  } catch(e) {}
-                });
-                addNotification('SIGNAL', `🛡️ CHỐT LÃI TP1 / SL DƯƠNG: BÁN ${cfg.pair}`, `🛡️ Lệnh BÁN chạm SL dời tại $${price.toFixed(2)}. Khóa chặt an toàn (+${bPips} pips / +$${bUsd} USD)!`);
-                serverActiveTrades[cfg.key] = null;
-              } else if (trade.trailedToBreakeven || (sig && sig.trailedToBreakeven)) {
-                const bPips = (cfg.key === 'btc') ? 15 : (cfg.key === 'xag' ? 15 : 15);
-                const bUsd = (cfg.key === 'btc') ? 150 : (cfg.key === 'xag' ? 750 : 150);
-                if (sig) {
-                  sig.winType = 'BREAKEVEN';
-                  sig.status = 'CHỐT HÒA VỐN / SL DƯƠNG 🛡️';
-                  sig.pnlPips = bPips;
-                  sig.pnlUsd = bUsd;
-                  sig.reason = `Giá chạm mốc SL Dương tại $${price.toFixed(2)}, bảo toàn lợi nhuận an toàn (+${bPips} pips / +$${bUsd} USD)`;
-                  saveJSON(SIGNALS_DB_FILE, signalsDB);
-                }
-                const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-                if (sSig) {
-                  sSig.winType = 'BREAKEVEN';
-                  sSig.status = 'CHỐT HÒA VỐN / SL DƯƠNG 🛡️';
-                  sSig.pnlPips = bPips;
-                  sSig.pnlUsd = bUsd;
-                  saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-                }
-                sseClients.forEach(client => {
-                  try {
-                    client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'BREAKEVEN', triggerPrice: price, pnlPips: bPips, pnlUsd: bUsd } })}\n\n`);
-                  } catch(e) {}
-                });
-                addNotification('SIGNAL', `🛡️ CHỐT HÒA VỐN / SL DƯƠNG: BÁN ${cfg.pair}`, `🛡️ Lệnh BÁN chạm SL dời tại $${price.toFixed(2)}. Bảo toàn vốn an toàn (+${bPips} pips / +$${bUsd} USD)!`);
-                serverActiveTrades[cfg.key] = null;
-              } else {
-                if (sig) {
-                  sig.winType = 'LOSS';
-                  sig.status = 'CẮT LỖ AN TOÀN (SL)';
-                  sig.pnlPips = cfg.slPips;
-                  sig.pnlUsd = cfg.slUsd;
-                  saveJSON(SIGNALS_DB_FILE, signalsDB);
-                }
-                const sSig = serverSignalsDB.find(s => s && s.id === trade.id);
-                if (sSig) {
-                  sSig.winType = 'LOSS';
-                  sSig.status = 'CẮT LỖ AN TOÀN (SL)';
-                  sSig.pnlPips = cfg.slPips;
-                  sSig.pnlUsd = cfg.slUsd;
-                  saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
-                }
-                sseClients.forEach(client => {
-                  try {
-                    client.res.write(`data: ${JSON.stringify({ type: 'SIGNAL_STATUS_UPDATE', update: { id: trade.id, statusType: 'SL', triggerPrice: price, pnlPips: cfg.slPips, pnlUsd: cfg.slUsd } })}\n\n`);
-                  } catch(e) {}
-                });
-                addNotification('SIGNAL', `🛑 NGỪNG LỆNH BÁN (THOÁT LỆNH AN TOÀN)`, `⚠️ Giá chạm mốc cắt lỗ $${price.toFixed(2)}. Chú ý thoát lệnh bảo toàn vốn.`);
-                serverActiveTrades[cfg.key] = null;
+          // Nấc 2b: Trailing SL bám dải Supertrend(10,3) sau khi đã đạt TP1 (không bao giờ lùi SL ngược)
+          if (trade.hitTp1 && !trade.hitTp2 && latestMarketStates[cfg.key]?.supertrend) {
+            const stInfo = latestMarketStates[cfg.key].supertrend;
+            const liveAtr = latestMarketStates[cfg.key].atr || (cfg.key === 'btc' ? 210 : (cfg.key === 'xag' ? 0.18 : 6.0));
+            const stAligned = (isBuy && stInfo.dir === 'BULL') || (!isBuy && stInfo.dir === 'BEAR');
+            if (stAligned) {
+              const stTrailSl = +(stInfo.value - sign * liveAtr * 0.20).toFixed(dec);
+              const safeFromLive = isBuy ? (price - stTrailSl >= liveAtr * 0.35) : (stTrailSl - price >= liveAtr * 0.35);
+              const minStep = cfg.key === 'btc' ? 50 : (cfg.key === 'xag' ? 0.05 : 0.50);
+              const improvesSl = isBuy ? (stTrailSl > trade.sl + minStep && stTrailSl > trade.entry) : (stTrailSl < trade.sl - minStep && stTrailSl < trade.entry);
+              if (safeFromLive && improvesSl) {
+                trade.sl = stTrailSl;
+                syncSignalPatch({ sl: trade.sl });
+                emitTradeUpdate({ id: trade.id, statusType: 'TRAILED_SL', triggerPrice: price, sl: trade.sl });
               }
             }
           }
 
+          // Nấc 3: Đạt TP2 -> Khóa cứng SL tại TP1 (bảo toàn 100% lãi TP1, không tụt cấp về TP1 nữa)
+          if (trade.hitTp1 && !trade.hitTp2 && (isBuy ? price >= trade.tp2 : price <= trade.tp2)) {
+            trade.hitTp2 = true;
+            const tp1LockSl = +Number(trade.tp1).toFixed(dec);
+            if (isBuy ? (tp1LockSl > trade.sl) : (tp1LockSl < trade.sl)) {
+              trade.sl = tp1LockSl;
+            }
+            const tp2Pnl = calcPnl(cfg.key, Math.abs(trade.tp2 - trade.entry));
+            const tp2Status = cfg.key === 'btc'
+              ? `TP2 +${Math.round(Math.abs(trade.tp2 - trade.entry)).toLocaleString('en-US')} ✓`
+              : (cfg.key === 'xag' ? `TP2 +${tp2Pnl.pips} pips ✓` : `TP2 +${Math.round(Math.abs(trade.tp2 - trade.entry))} ✓`);
+            syncSignalPatch({ hitTp1: true, hitTp2: true, winType: 'TP2', status: tp2Status, sl: trade.sl, pnlPips: tp2Pnl.pips, pnlUsd: tp2Pnl.usd });
+            emitTradeUpdate({ id: trade.id, statusType: 'TP2', triggerPrice: price, sl: trade.sl, pnlPips: tp2Pnl.pips, pnlUsd: tp2Pnl.usd });
+            addNotification('SIGNAL', `🎯 CHỐT LỜI TP2 (KHÓA SL TẠI TP1): ${actionVerb} ${cfg.pair}`, `🔥 Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã ĐẠT TP2 tại $${price.toFixed(dec)} (+${tp2Pnl.pips} pips / +$${tp2Pnl.usd}). Đã nâng SL khóa chặt mốc TP1 ($${trade.sl.toFixed(dec)})!`);
+          }
+
+          // Nấc 4: Đạt TP3 -> Đóng trọn sóng
+          if (trade.hitTp2 && !trade.hitTp3 && (isBuy ? price >= trade.tp3 : price <= trade.tp3)) {
+            trade.hitTp3 = true;
+            const tp3Pnl = calcPnl(cfg.key, Math.abs(trade.tp3 - trade.entry));
+            const tp3Status = cfg.key === 'btc'
+              ? `TP3 +${Math.round(Math.abs(trade.tp3 - trade.entry)).toLocaleString('en-US')} (Trọn Sóng 🎯)`
+              : (cfg.key === 'xag' ? `TP3 +${tp3Pnl.pips} pips (Trọn Sóng 🎯)` : `TP3 +${Math.round(Math.abs(trade.tp3 - trade.entry))} (Trọn Sóng 🎯)`);
+            syncSignalPatch({ hitTp1: true, hitTp2: true, hitTp3: true, winType: 'TP3', status: tp3Status, pnlPips: tp3Pnl.pips, pnlUsd: tp3Pnl.usd });
+            emitTradeUpdate({ id: trade.id, statusType: 'TP3', triggerPrice: price, pnlPips: tp3Pnl.pips, pnlUsd: tp3Pnl.usd });
+            addNotification('SIGNAL', `🏆 CHỐT LỜI TP3 KHỦNG (Trọn Sóng 🎯): ${actionVerb} ${cfg.pair}`, `🔥 Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} ĐẠT MỤC TIÊU TỐI ĐA TP3 tại $${price.toFixed(dec)} (+${tp3Pnl.pips} pips / +$${tp3Pnl.usd})!`);
+            serverActiveTrades[cfg.key] = null;
+          }
+
+          // 🛑 Kiểm tra chạm SL theo giá live thực tế (ưu tiên TP2 -> TP1 -> Hòa vốn -> SL lỗ, tính P&L thật theo mức SL khớp)
+          if (serverActiveTrades[cfg.key] && (isBuy ? price <= trade.sl : price >= trade.sl)) {
+            const actualPnl = calcPnl(cfg.key, sign * (trade.sl - trade.entry));
+            if (trade.hitTp2) {
+              const lockedPips = Math.max(actualPnl.pips, 1);
+              const lockedUsd = Math.max(actualPnl.usd, 10);
+              syncSignalPatch({
+                winType: 'TP2',
+                status: 'CHỐT LÃI TP2 / SL DƯƠNG 🛡️',
+                pnlPips: lockedPips,
+                pnlUsd: lockedUsd,
+                reason: `Đã đạt TP2 và đóng bảo toàn lãi tại mốc SL Dương $${trade.sl.toFixed(dec)} (+${lockedPips} pips / +$${lockedUsd} USD)`
+              });
+              emitTradeUpdate({ id: trade.id, statusType: 'TP2_SL_SECURED', triggerPrice: price, pnlPips: lockedPips, pnlUsd: lockedUsd });
+              addNotification('SIGNAL', `🛡️ CHỐT LÃI TP2 / SL DƯƠNG: ${actionVerb} ${cfg.pair}`, `🛡️ Lệnh ${actionVerb} quay đầu chạm SL khóa tại $${price.toFixed(dec)}. Giữ trọn lãi TP1–TP2 (+${lockedPips} pips / +$${lockedUsd} USD)!`);
+              serverActiveTrades[cfg.key] = null;
+            } else if (trade.hitTp1) {
+              const lockedPips = Math.max(actualPnl.pips, 1);
+              const lockedUsd = Math.max(actualPnl.usd, 10);
+              syncSignalPatch({
+                winType: 'TP1',
+                status: 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️',
+                pnlPips: lockedPips,
+                pnlUsd: lockedUsd,
+                reason: `Giá quay đầu chạm mốc SL Dương tại $${price.toFixed(dec)}, bảo toàn trọn vẹn lợi nhuận TP1 (+${lockedPips} pips / +$${lockedUsd} USD)`
+              });
+              emitTradeUpdate({ id: trade.id, statusType: 'TP1_SL_SECURED', triggerPrice: price, pnlPips: lockedPips, pnlUsd: lockedUsd });
+              addNotification('SIGNAL', `🛡️ CHỐT LÃI TP1 / SL DƯƠNG: ${actionVerb} ${cfg.pair}`, `🛡️ Lệnh ${actionVerb} chạm SL dời tại $${price.toFixed(dec)}. Khóa chặt an toàn (+${lockedPips} pips / +$${lockedUsd} USD)!`);
+              serverActiveTrades[cfg.key] = null;
+            } else if (trade.trailedToBreakeven || (signalsDB.find(s => s && s.id === trade.id)?.trailedToBreakeven)) {
+              const bePips = Math.max(actualPnl.pips, 1);
+              const beUsd = Math.max(actualPnl.usd, 10);
+              syncSignalPatch({
+                winType: 'BREAKEVEN',
+                status: 'CHỐT HÒA VỐN / SL DƯƠNG 🛡️',
+                pnlPips: bePips,
+                pnlUsd: beUsd,
+                reason: `Giá chạm mốc SL Hòa Vốn tại $${price.toFixed(dec)}, bảo toàn vốn an toàn (+${bePips} pips / +$${beUsd} USD)`
+              });
+              emitTradeUpdate({ id: trade.id, statusType: 'BREAKEVEN', triggerPrice: price, pnlPips: bePips, pnlUsd: beUsd });
+              addNotification('SIGNAL', `🛡️ CHỐT HÒA VỐN: ${actionVerb} ${cfg.pair}`, `🛡️ Lệnh ${actionVerb} chạm SL hòa vốn tại $${price.toFixed(dec)}. Bảo toàn vốn 100% (+${bePips} pips / +$${beUsd} USD)!`);
+              serverActiveTrades[cfg.key] = null;
+            } else {
+              const lossPips = actualPnl.pips < 0 ? actualPnl.pips : cfg.slPips;
+              const lossUsd = actualPnl.usd < 0 ? actualPnl.usd : cfg.slUsd;
+              syncSignalPatch({ winType: 'LOSS', status: 'CẮT LỖ AN TOÀN (SL)', pnlPips: lossPips, pnlUsd: lossUsd });
+              emitTradeUpdate({ id: trade.id, statusType: 'SL', triggerPrice: price, pnlPips: lossPips, pnlUsd: lossUsd });
+              addNotification('SIGNAL', `🛑 NGỪNG LỆNH ${actionVerb} (THOÁT LỆNH AN TOÀN)`, `⚠️ Giá chạm mốc cắt lỗ $${price.toFixed(dec)} (${lossPips} pips). Chú ý thoát lệnh bảo toàn vốn.`);
+              serverActiveTrades[cfg.key] = null;
+            }
+          }
           // Giải phóng vị thế nếu lệnh chạy quá 480 phút (8 tiếng) theo đúng giá thị trường thực tế (không cộng TP1 ảo)
-          if (trade && (now - trade.startTime > 480 * 60 * 1000)) {
+          if (serverActiveTrades[cfg.key] && (now - trade.startTime > 480 * 60 * 1000)) {
             const sig = signalsDB.find(s => s && s.id === trade.id);
             const rawDiff = trade.type === 'BUY' ? (price - trade.entry) : (trade.entry - price);
             const realPips = cfg.key === 'btc' ? Math.round(rawDiff / 10) : (cfg.key === 'xag' ? Math.round(rawDiff * 100) : Math.round(rawDiff * 10));
