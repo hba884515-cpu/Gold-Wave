@@ -843,12 +843,21 @@
 
     const minEmitScore = assetCfg.waveType === 'SCALP' ? 80 : 78;
 
-    // Tính trước khoảng SL cấu trúc + dải đỡ Supertrend để kiểm soát R:R ngay tại điểm quét
+    // Tính trước khoảng SL cấu trúc gọn quanh vùng hồi EMA50 / đáy-đỉnh cục bộ 6 nến gần nhất
     let slPrice, tp1Price, tp2Price, tp3Price, invalidationPrice;
     const atrSlFloor = atr * (assetCfg.waveType === 'SCALP' ? 0.85 : 0.95);
     const effectiveMinSl = Math.min(assetCfg.maxSl, Math.max(assetCfg.minSl, atrSlFloor));
     const sign = dirIsBuy ? 1 : -1;
     let rawSlDist = assetCfg.defaultSl;
+    let ema50AnchorDist = 0;
+
+    let recentPullbackEdge = null;
+    for (let k = Math.max(0, evalIdx - 5); k <= evalIdx; k++) {
+      const val = dirIsBuy ? Number(bars[k].low) : Number(bars[k].high);
+      if (recentPullbackEdge === null || (dirIsBuy ? val < recentPullbackEdge : val > recentPullbackEdge)) {
+        recentPullbackEdge = val;
+      }
+    }
 
     if (rangeReversal) {
       const boxSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, Math.abs(livePrice - rangeReversal.edge) + atr * 0.30));
@@ -859,14 +868,15 @@
       tp2Price = +(livePrice + sign * Math.max(assetCfg.minTp2, boxTp1 * 1.9)).toFixed(dec);
       tp3Price = +(livePrice + sign * Math.max(assetCfg.minTp3, boxTp1 * 2.8)).toFixed(dec);
     } else {
+      const ema50Edge = ema50 - sign * atr * 0.25;
+      const localEdge = recentPullbackEdge !== null ? recentPullbackEdge : ema50Edge;
       const structAnchor = dirIsBuy
-        ? (structure.lastSwingLow || (ema50 - atr * 0.75))
-        : (structure.lastSwingHigh || (ema50 + atr * 0.75));
-      const stGuard = dirIsBuy
-        ? ((stClosed && stClosed.dir === 1 && stClosed.value < livePrice) ? (stClosed.value - atr * 0.12) : structAnchor)
-        : ((stClosed && stClosed.dir === -1 && stClosed.value > livePrice) ? (stClosed.value + atr * 0.12) : structAnchor);
-      const anchorEdge = dirIsBuy ? Math.min(structAnchor, stGuard) : Math.max(structAnchor, stGuard);
-      rawSlDist = (dirIsBuy ? (livePrice - anchorEdge) : (anchorEdge - livePrice)) + atr * 0.25;
+        ? (structure.lastSwingLow || localEdge)
+        : (structure.lastSwingHigh || localEdge);
+      const tightStruct = dirIsBuy ? Math.max(structAnchor, localEdge) : Math.min(structAnchor, localEdge);
+      const slRef = dirIsBuy ? Math.min(tightStruct, ema50Edge) : Math.max(tightStruct, ema50Edge);
+      rawSlDist = (dirIsBuy ? (livePrice - slRef) : (slRef - livePrice)) + atr * 0.20;
+      ema50AnchorDist = Math.abs(livePrice - ema50);
       const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, rawSlDist));
       slPrice = +(livePrice - sign * clampedSlDist).toFixed(dec);
       invalidationPrice = +(structAnchor).toFixed(dec);
@@ -880,7 +890,8 @@
       tp3Price = +(livePrice + sign * tp3Dist).toFixed(dec);
     }
 
-    const slTooWide = !rangeReversal && (rawSlDist > assetCfg.maxSl * 1.45);
+    // Chỉ chặn nếu giá đã trôi quá xa EMA50 (> 1.4x maxSl) và không còn bám sát vùng hồi EMA20
+    const slTooWide = !rangeReversal && (ema50AnchorDist > assetCfg.maxSl * 1.40) && (stretchATR > 1.0);
 
     const trendEmitOK =
       !isChop &&
@@ -912,7 +923,7 @@
     if (isSideway && !isBreakoutUp && !isBreakoutDown && !rangeReversal) blockReasons.push(`Đang Sideway biên [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}] (Chờ chạm biên rõ hoặc Breakout)`);
     if (!rsiFilterOK) blockReasons.push(`RSI ${dirIsBuy ? 'Quá mua' : 'Quá bán'} (${rsi}) -> Chặn ${dirIsBuy ? 'mua đuổi đỉnh' : 'bán đuổi đáy cản'}`);
     if (!supertrendOK && stClosed) blockReasons.push(`Supertrend(10,3) đang ${stClosed.dir === 1 ? 'Xanh TĂNG' : 'Đỏ GIẢM'} ($${stClosed.value.toFixed(dec)}) — chưa đồng thuận ${activeDirection} cùng EMA`);
-    if (slTooWide) blockReasons.push(`Mốc SL cấu trúc (${rawSlDist.toFixed(dec)}) vượt quá trần gọn (${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
+    if (slTooWide) blockReasons.push(`Giá cách EMA50 quá xa (${ema50AnchorDist.toFixed(dec)} > trần SL ${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
     if (!dRatioOK) blockReasons.push(`Khoảng cách EMA hẹp (D=${dRatio} < ${assetCfg.minD} chuẩn ${assetCfg.key.toUpperCase()})`);
     if (overextended) blockReasons.push(`Giá cách EMA20 quá xa (${stretchATR}x ATR > ${assetCfg.maxStretchAtr}x) -> Chặn đu đỉnh/đáy`);
     if (!best.crossGuardPassed && !rangeReversal) blockReasons.push('Giao cắt EMA20/50 chưa qua kiểm chứng 5 bước');
