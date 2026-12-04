@@ -3335,11 +3335,13 @@ async function evaluateAssetMarketState(assetKey) {
       waveType: 'SCALP'
     });
     
-    const m5StructValid = analysis5m.structure && (
+    const m5StructLabel = typeof analysis5m.structure === 'string' ? analysis5m.structure : analysis5m.structure?.label;
+    const m5Bos = analysis5m.bos || analysis5m.structure?.bos;
+    const m5StructValid = !!(m5StructLabel && (
       analysis5m.direction === 'BUY'
-        ? (analysis5m.structure.label === 'HH/HL' || analysis5m.structure.bos === 'BOS_BULL')
-        : (analysis5m.structure.label === 'LH/LL' || analysis5m.structure.bos === 'BOS_BEAR')
-    );
+        ? (m5StructLabel === 'HH/HL' || m5Bos === 'BOS_BULL')
+        : (m5StructLabel === 'LH/LL' || m5Bos === 'BOS_BEAR')
+    ));
     const mtfAlignedOk = analysis5m.mtf && analysis5m.mtf.alignedCount >= 3 && !analysis5m.mtf.conflict;
 
     if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 82 && mtfAlignedOk && m5StructValid) {
@@ -3351,6 +3353,10 @@ async function evaluateAssetMarketState(assetKey) {
         reason: `[SÓNG NHỎ - SCALP M5 🎯] ${analysis5m.reason}`
       };
     }
+  }
+
+  if (analysis && analysis.ready) {
+    latestMarketStates[key] = analysis;
   }
 
   return {
@@ -5086,6 +5092,7 @@ function formatServerSignalTime(d = new Date()) {
 
 // 24/7 Server-Side BUY/SELL & TP1/2/3/SL Signal Notification Engine (Đa Tài Sản: VÀNG, BTC, BẠC)
 let serverActiveTrades = { xau: null, btc: null, xag: null };
+let latestMarketStates = { xau: null, btc: null, xag: null };
 let serverPriceHistory = { xau: [], btc: [], xag: [] };
 let lastSignalTimes = { xau: 0, btc: 0, xag: 0 };
 
@@ -5175,6 +5182,7 @@ function startServerSignalEngine() {
       ];
 
       for (const cfg of assetConfigs) {
+        try {
         if (!cfg.isMarketOpen) continue;
         const pObj = allPrices[cfg.symKey];
         if (!pObj || !pObj.price || isNaN(pObj.price)) continue;
@@ -5382,15 +5390,17 @@ function startServerSignalEngine() {
             const rawDiff = trade.type === 'BUY' ? (price - trade.entry) : (trade.entry - price);
             const realPips = cfg.key === 'btc' ? Math.round(rawDiff / 10) : (cfg.key === 'xag' ? Math.round(rawDiff * 100) : Math.round(rawDiff * 10));
             const realUsd = cfg.key === 'btc' ? Math.round(realPips * 10) : (cfg.key === 'xag' ? Math.round(realPips * 50) : Math.round(realPips * 10));
-            const finalStatus = trade.hitTp3
-              ? ((cfg.key === 'btc') ? 'TP3 +4,000 (Trọn Sóng 🎯)' : (cfg.key === 'xag' ? 'TP3 +280 pips (Trọn Sóng 🎯)' : 'TP3 +30 (Trọn Sóng 🎯)'))
-              : (trade.hitTp2
-                ? ((cfg.key === 'btc') ? 'TP2 +2,500 ✓' : (cfg.key === 'xag' ? 'TP2 +160 pips ✓' : 'TP2 +20 ✓'))
-                : (trade.hitTp1
-                  ? ((cfg.key === 'btc') ? 'TP1 +1,200 ✓' : (cfg.key === 'xag' ? 'TP1 +80 pips ✓' : 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️'))
-                  : (realPips >= 0 ? 'CHỐT ĐÓNG PHIÊN (LÃI/HÒA) 🛡️' : 'CẮT LỖ AN TOÀN (ĐÓNG PHIÊN)')));
-            const finalWinType = trade.hitTp3 ? 'TP3' : (trade.hitTp2 ? 'TP2' : (trade.hitTp1 ? 'TP1' : (realPips >= 0 ? 'BE' : 'LOSS')));
             const hasHitTp = !!(trade.hitTp1 || trade.hitTp2 || trade.hitTp3);
+            const finalStatus = hasHitTp && sig && sig.status && !sig.status.includes('ĐANG CHẠY')
+              ? sig.status
+              : (trade.hitTp3
+                ? ((cfg.key === 'btc') ? 'TP3 +4,000 (Trọn Sóng 🎯)' : (cfg.key === 'xag' ? 'TP3 +280 pips (Trọn Sóng 🎯)' : 'TP3 +30 (Trọn Sóng 🎯)'))
+                : (trade.hitTp2
+                  ? ((cfg.key === 'btc') ? `TP2 +${Math.round(Math.abs(trade.tp2 - trade.entry)).toLocaleString('en-US')} ✓` : (cfg.key === 'xag' ? `TP2 +${Math.round(Math.abs(trade.tp2 - trade.entry)*100)} pips ✓` : `TP2 +${Math.round(Math.abs(trade.tp2 - trade.entry))} ✓`))
+                  : (trade.hitTp1
+                    ? ((cfg.key === 'btc') ? `TP1 +${Math.round(Math.abs(trade.tp1 - trade.entry)).toLocaleString('en-US')} ✓` : (cfg.key === 'xag' ? `TP1 +${Math.round(Math.abs(trade.tp1 - trade.entry)*100)} pips ✓` : 'CHỐT LÃI TP1 / SL DƯƠNG 🛡️'))
+                    : (realPips >= 0 ? 'CHỐT ĐÓNG PHIÊN (LÃI/HÒA) 🛡️' : 'CẮT LỖ AN TOÀN (ĐÓNG PHIÊN)'))));
+            const finalWinType = trade.hitTp3 ? 'TP3' : (trade.hitTp2 ? 'TP2' : (trade.hitTp1 ? 'TP1' : (realPips >= 0 ? 'BE' : 'LOSS')));
             if (sig) {
               sig.winType = finalWinType;
               sig.status = finalStatus;
@@ -5587,6 +5597,9 @@ function startServerSignalEngine() {
             const waveTitle = isScalp ? '🎯 TÍN HIỆU SÓNG NHỎ (SCALP M5)' : '🚀 TÍN HIỆU SÓNG LỚN (TREND M15)';
             addNotification('SIGNAL', `🚨 ${waveTitle} (${analysis.score}/100): ${sigType} ${cfg.pair}`, `🔔 ${analysis.marketStateLabel} | Vào ${sigType} tại $${entryPrice}. TP1: ${tp1}, SL: ${sl}`);
             console.log(`[Auto Engine] Phát tín hiệu ${waveType} [${analysis.score}/100 ${analysis.signalQualityState}]: ${newId} [${sigType} ${cfg.pair} @ ${entryPrice}, SL=${sl}, TP1=${tp1}]`);
+        }
+        } catch (assetErr) {
+          console.warn(`[Auto Engine Asset Error] ${cfg.key}:`, assetErr && assetErr.message ? assetErr.message : assetErr);
         }
       }
     } catch(e) {
