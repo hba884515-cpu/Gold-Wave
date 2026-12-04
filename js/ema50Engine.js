@@ -244,7 +244,7 @@
           maxTp1: isAsianSession ? 980 : 1120,
           minTp2: isAsianSession ? 1500 : 1750,
           minTp3: isAsianSession ? 2400 : 2700,
-          maxStretchAtr: 1.25,
+          maxStretchAtr: isAsianSession ? 1.45 : 1.60,
           session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
           waveType: 'SCALP'
         };
@@ -262,7 +262,7 @@
         maxTp1: isAsianSession ? 1100 : 1150,
         minTp2: isAsianSession ? 1800 : 2050,
         minTp3: isAsianSession ? 2800 : 3100,
-        maxStretchAtr: 1.25,
+        maxStretchAtr: isAsianSession ? 1.45 : 1.60,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'TREND'
       };
@@ -282,7 +282,7 @@
           maxTp1: isAsianSession ? 0.72 : 0.80,
           minTp2: isAsianSession ? 1.10 : 1.30,
           minTp3: isAsianSession ? 1.80 : 2.00,
-          maxStretchAtr: 1.25,
+          maxStretchAtr: isAsianSession ? 1.45 : 1.60,
           session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
           waveType: 'SCALP'
         };
@@ -300,7 +300,7 @@
         maxTp1: isAsianSession ? 0.80 : 0.85,
         minTp2: isAsianSession ? 1.30 : 1.45,
         minTp3: isAsianSession ? 2.15 : 2.25,
-        maxStretchAtr: 1.25,
+        maxStretchAtr: isAsianSession ? 1.45 : 1.60,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'TREND'
       };
@@ -321,7 +321,7 @@
         maxTp1: isAsianSession ? 8.8 : 9.6,
         minTp2: isAsianSession ? 14.0 : 16.0,
         minTp3: isAsianSession ? 22.0 : 26.0,
-        maxStretchAtr: 1.25,
+        maxStretchAtr: isAsianSession ? 1.45 : 1.60,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'SCALP'
       };
@@ -339,7 +339,7 @@
       maxTp1: isAsianSession ? 9.8 : 10.5,
       minTp2: isAsianSession ? 16.0 : 17.5,
       minTp3: isAsianSession ? 25.0 : 28.0,
-      maxStretchAtr: 1.25,
+      maxStretchAtr: isAsianSession ? 1.45 : 1.60,
       session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
       waveType: 'TREND'
     };
@@ -452,8 +452,8 @@
     }
 
     const rsi = rsiArr[evalIdx] !== null ? rsiArr[evalIdx] : 50;
-    const isRsiOverbought = rsi >= 68; // Quá mua -> Chặn mua đuổi đỉnh cản
-    const isRsiOversold = rsi <= 32;   // Quá bán -> Chặn bán đuổi đáy cản
+    const isRsiOverbought = rsi >= 72; // Quá mua cực đoan -> Chặn mua đuổi đỉnh cản
+    const isRsiOversold = rsi <= 28;   // Quá bán cực đoan -> Chặn bán đuổi đáy cản
 
     const ema20 = ema20Arr[evalIdx];
     const prevEma20 = ema20Arr[evalIdx - 1];
@@ -876,7 +876,7 @@
       const tightStruct = dirIsBuy ? Math.max(structAnchor, localEdge) : Math.min(structAnchor, localEdge);
       const slRef = dirIsBuy ? Math.min(tightStruct, ema50Edge) : Math.max(tightStruct, ema50Edge);
       rawSlDist = (dirIsBuy ? (livePrice - slRef) : (slRef - livePrice)) + atr * 0.20;
-      ema50AnchorDist = Math.abs(livePrice - ema50);
+      ema50AnchorDist = Math.abs(livePrice - ema20);
       const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, rawSlDist));
       slPrice = +(livePrice - sign * clampedSlDist).toFixed(dec);
       invalidationPrice = +(structAnchor).toFixed(dec);
@@ -890,8 +890,8 @@
       tp3Price = +(livePrice + sign * tp3Dist).toFixed(dec);
     }
 
-    // Chỉ chặn nếu giá đã trôi quá xa EMA50 (> 1.4x maxSl) và không còn bám sát vùng hồi EMA20
-    const slTooWide = !rangeReversal && (ema50AnchorDist > assetCfg.maxSl * 1.40) && (stretchATR > 1.0);
+    // Chỉ chặn nếu giá bỏ quá xa ngay cả EMA20 (> 1.45x maxSl) và vượt maxStretchAtr
+    const slTooWide = !rangeReversal && (ema50AnchorDist > assetCfg.maxSl * 1.45) && (stretchATR > 1.15);
 
     const trendEmitOK =
       !isChop &&
@@ -923,7 +923,7 @@
     if (isSideway && !isBreakoutUp && !isBreakoutDown && !rangeReversal) blockReasons.push(`Đang Sideway biên [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}] (Chờ chạm biên rõ hoặc Breakout)`);
     if (!rsiFilterOK) blockReasons.push(`RSI ${dirIsBuy ? 'Quá mua' : 'Quá bán'} (${rsi}) -> Chặn ${dirIsBuy ? 'mua đuổi đỉnh' : 'bán đuổi đáy cản'}`);
     if (!supertrendOK && stClosed) blockReasons.push(`Supertrend(10,3) đang ${stClosed.dir === 1 ? 'Xanh TĂNG' : 'Đỏ GIẢM'} ($${stClosed.value.toFixed(dec)}) — chưa đồng thuận ${activeDirection} cùng EMA`);
-    if (slTooWide) blockReasons.push(`Giá cách EMA50 quá xa (${ema50AnchorDist.toFixed(dec)} > trần SL ${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
+    if (slTooWide) blockReasons.push(`Giá cách EMA20 quá xa (${ema50AnchorDist.toFixed(dec)} > trần SL ${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
     if (!dRatioOK) blockReasons.push(`Khoảng cách EMA hẹp (D=${dRatio} < ${assetCfg.minD} chuẩn ${assetCfg.key.toUpperCase()})`);
     if (overextended) blockReasons.push(`Giá cách EMA20 quá xa (${stretchATR}x ATR > ${assetCfg.maxStretchAtr}x) -> Chặn đu đỉnh/đáy`);
     if (!best.crossGuardPassed && !rangeReversal) blockReasons.push('Giao cắt EMA20/50 chưa qua kiểm chứng 5 bước');
