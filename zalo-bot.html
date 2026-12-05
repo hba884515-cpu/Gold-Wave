@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Wave • Cấu hình Zalo Bot 24/7 (Không cần treo máy)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 20px; color: #facc15; }
+    .back {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 13px;
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .warn {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-gold { background: #eab308; color: #0f172a; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    select {
+      flex: 1;
+      min-width: 220px;
+      background: #0b1120;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+    }
+    .qr-box {
+      margin-top: 14px;
+      text-align: center;
+      padding: 16px;
+      background: #0f172a;
+      border-radius: 10px;
+      border: 1px dashed #334155;
+      display: none;
+    }
+    .qr-box img {
+      width: 220px;
+      height: 220px;
+      background: #fff;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .status-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .pill-on { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .pill-off { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .muted { color: #94a3b8; font-size: 13px; line-height: 1.5; }
+    .logs {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 220px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>⚡ Gold Wave • Zalo Bot 24/7</h1>
+      <a class="back" href="/">← Quay lại trang chính</a>
+    </div>
+
+    <div class="warn">
+      <b>Lưu ý an toàn:</b> Hãy dùng <b>1 tài khoản Zalo phụ</b> (đã thêm vào nhóm <b>PRIORITIZE ( 1 )</b>) để quét QR bên dưới. Không dùng nick Zalo chính để tránh rủi ro văng phiên hoặc hạn chế tài khoản. Sau khi kết nối xong, bạn có thể <b>tắt máy Mac hoàn toàn</b> — server Render sẽ tự gửi Tín hiệu / TP1-3 / SL / SL Dương 24/7.
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>1. Kết nối Nick Zalo Phụ</span>
+        <span id="connPill" class="status-pill pill-off">Chưa kết nối</span>
+      </div>
+      <div id="accountDesc" class="muted" style="margin-bottom: 12px;">Đang kiểm tra trạng thái server...</div>
+      <div class="row">
+        <button id="qrBtn" class="btn btn-gold">Tạo mã QR đăng nhập</button>
+        <button id="toggleBtn" class="btn btn-dark">Đang tải...</button>
+        <button id="logoutBtn" class="btn btn-red" style="display:none;">Đăng xuất nick phụ</button>
+      </div>
+      <div id="qrBox" class="qr-box">
+        <div id="qrMsg" class="muted" style="margin-bottom:10px;">Mở Zalo của nick phụ trên điện thoại → Quét QR bên dưới</div>
+        <img id="qrImg" alt="Zalo QR" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>2. Nhóm Zalo nhận tín hiệu</span>
+        <button id="refreshGroupsBtn" class="btn btn-dark" style="padding:5px 10px;font-size:12px;">Làm mới nhóm</button>
+      </div>
+      <div class="row" style="margin-bottom: 10px;">
+        <select id="groupSelect">
+          <option value="">-- Đăng nhập QR xong sẽ hiện danh sách nhóm --</option>
+        </select>
+        <button id="saveGroupBtn" class="btn btn-green">Lưu nhóm</button>
+      </div>
+      <div class="row">
+        <button id="testBtn" class="btn btn-gold">Gửi tin nhắn Test 24/7 vào nhóm</button>
+        <span id="testHint" class="muted"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>3. Nhật ký gửi tin trên Server</span>
+      </div>
+      <div id="logsBox" class="logs">Chưa có log.</div>
+    </div>
+  </div>
+
+  <script>
+    const connPill = document.getElementById('connPill');
+    const accountDesc = document.getElementById('accountDesc');
+    const qrBtn = document.getElementById('qrBtn');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const qrBox = document.getElementById('qrBox');
+    const qrMsg = document.getElementById('qrMsg');
+    const qrImg = document.getElementById('qrImg');
+    const groupSelect = document.getElementById('groupSelect');
+    const refreshGroupsBtn = document.getElementById('refreshGroupsBtn');
+    const saveGroupBtn = document.getElementById('saveGroupBtn');
+    const testBtn = document.getElementById('testBtn');
+    const testHint = document.getElementById('testHint');
+    const logsBox = document.getElementById('logsBox');
+
+    let qrPollTimer = null;
+
+    async function api(url, method = 'GET', body = null) {
+      const opts = { method, headers: {} };
+      if (body) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      return res.json();
+    }
+
+    function renderStatus(s) {
+      if (!s) return;
+      connPill.textContent = s.connected ? `Đang kết nối: ${s.accountName || 'Zalo'}` : 'Chưa kết nối';
+      connPill.className = `status-pill ${s.connected ? 'pill-on' : 'pill-off'}`;
+
+      accountDesc.textContent = s.connected
+        ? `Nhóm đang chọn: ${s.targetGroupName || '(Chưa chọn nhóm)'}${s.lastError ? ' • Lỗi gần nhất: ' + s.lastError : ''}`
+        : `Chưa có phiên đăng nhập Zalo đang hoạt động.${s.lastError ? ' (' + s.lastError + ')' : ''}`;
+
+      toggleBtn.textContent = s.enabled ? 'Tự động gửi: ĐANG BẬT' : 'Tự động gửi: ĐANG TẮT';
+      toggleBtn.className = `btn ${s.enabled ? 'btn-green' : 'btn-dark'}`;
+      toggleBtn.dataset.enabled = s.enabled ? '1' : '0';
+      logoutBtn.style.display = s.connected ? 'inline-block' : 'none';
+
+      // Groups dropdown
+      const currentVal = s.targetGroupId || '';
+      const groups = Array.isArray(s.groups) ? s.groups : [];
+      groupSelect.textContent = '';
+      if (groups.length > 0) {
+        groups.forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g.id;
+          opt.dataset.name = g.name || g.id;
+          opt.textContent = `${g.name} (${g.totalMember || '?'} thành viên)`;
+          if (g.id === currentVal) opt.selected = true;
+          groupSelect.appendChild(opt);
+        });
+      } else {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '-- Chưa có danh sách nhóm (bấm Làm mới hoặc Quét QR) --';
+        groupSelect.appendChild(opt);
+      }
+
+      // QR UI
+      const qr = s.qr || {};
+      if (qr.status === 'QR_READY' && qr.image) {
+        qrBox.style.display = 'block';
+        qrImg.style.display = 'inline-block';
+        qrImg.src = qr.image;
+        qrMsg.textContent = 'Mở Zalo của nick phụ trên điện thoại → Quét mã QR bên dưới';
+      } else if (qr.status === 'SCANNED') {
+        qrBox.style.display = 'block';
+        qrImg.style.display = 'none';
+        qrMsg.textContent = `Đã quét (${qr.scannedUser || 'Nick phụ'}). Hãy bấm "Đăng nhập" trên điện thoại để xác nhận!`;
+      } else if (qr.status === 'EXPIRED' || qr.status === 'DECLINED' || qr.status === 'ERROR') {
+        qrBox.style.display = 'block';
+        qrImg.style.display = 'none';
+        qrMsg.textContent = `QR ${qr.status}${qr.error ? ': ' + qr.error : ''} — Bấm "Tạo mã QR đăng nhập" để thử lại.`;
+      } else {
+        qrBox.style.display = 'none';
+      }
+
+      const logs = Array.isArray(s.logs) ? s.logs : [];
+      logsBox.textContent = logs.length > 0 ? logs.join('\n') : 'Chưa có log hoạt động.';
+    }
+
+    async function refreshStatus() {
+      const res = await api('/api/zalo-bot/status');
+      renderStatus(res);
+      return res;
+    }
+
+    qrBtn.addEventListener('click', async () => {
+      qrBtn.disabled = true;
+      qrBtn.textContent = 'Đang tạo QR...';
+      try {
+        const res = await api('/api/zalo-bot/qr', 'POST');
+        renderStatus(res);
+        if (qrPollTimer) clearInterval(qrPollTimer);
+        qrPollTimer = setInterval(async () => {
+          const st = await refreshStatus();
+          if (!st.qr || st.qr.status === 'SUCCESS' || st.qr.status === 'IDLE' || st.qr.status === 'ERROR' || st.qr.status === 'EXPIRED' || st.qr.status === 'DECLINED') {
+            clearInterval(qrPollTimer);
+            qrPollTimer = null;
+          }
+        }, 2000);
+      } finally {
+        qrBtn.disabled = false;
+        qrBtn.textContent = 'Tạo mã QR đăng nhập';
+      }
+    });
+
+    toggleBtn.addEventListener('click', async () => {
+      const next = toggleBtn.dataset.enabled !== '1';
+      const res = await api('/api/zalo-bot/toggle', 'POST', { enabled: next });
+      renderStatus(res);
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      const res = await api('/api/zalo-bot/logout', 'POST');
+      renderStatus(res);
+    });
+
+    refreshGroupsBtn.addEventListener('click', async () => {
+      refreshGroupsBtn.disabled = true;
+      try {
+        const res = await api('/api/zalo-bot/groups', 'POST');
+        renderStatus(res);
+      } finally {
+        refreshGroupsBtn.disabled = false;
+      }
+    });
+
+    saveGroupBtn.addEventListener('click', async () => {
+      const groupId = groupSelect.value;
+      const groupName = groupSelect.options[groupSelect.selectedIndex]?.dataset?.name || groupSelect.options[groupSelect.selectedIndex]?.textContent || '';
+      if (!groupId) {
+        alert('Hãy chọn 1 nhóm trước khi lưu!');
+        return;
+      }
+      const res = await api('/api/zalo-bot/select-group', 'POST', { groupId, groupName });
+      renderStatus(res);
+    });
+
+    testBtn.addEventListener('click', async () => {
+      testBtn.disabled = true;
+      testHint.textContent = 'Đang gửi...';
+      try {
+        const res = await api('/api/zalo-bot/test', 'POST');
+        testHint.textContent = res.ok ? '✅ Đã gửi vào nhóm Zalo!' : ('❌ ' + (res.error || 'Lỗi gửi'));
+        await refreshStatus();
+      } finally {
+        testBtn.disabled = false;
+      }
+    });
+
+    refreshStatus();
+    setInterval(refreshStatus, 8000);
+  </script>
+</body>
+</html>

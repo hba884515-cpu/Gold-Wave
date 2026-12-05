@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const EMA50Engine = require('./js/ema50Engine.js');
 const EMAKnowledgeBase = require('./js/emaKnowledgeBase.js');
+const zaloBot = require('./zaloBot.js');
 
 const PORT = process.env.PORT || 8080;
 
@@ -4831,6 +4832,57 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ status: 'SUCCESS', message: 'Đã đóng khẩn cấp tất cả lệnh!', config: botConfigDB, positions: botPositionsDB }));
   }
+  else if (urlPath === '/api/zalo-bot/status' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(zaloBot.getPublicStatus()));
+  }
+  else if (urlPath === '/api/zalo-bot/qr' && req.method === 'POST') {
+    try {
+      const status = await zaloBot.startQRLogin();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(status));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message || 'Lỗi tạo QR' }));
+    }
+  }
+  else if (urlPath === '/api/zalo-bot/toggle' && req.method === 'POST') {
+    const body = await parseRequestBody(req);
+    zaloBot.setEnabled(body.enabled);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(zaloBot.getPublicStatus()));
+  }
+  else if (urlPath === '/api/zalo-bot/groups' && req.method === 'POST') {
+    try {
+      await zaloBot.refreshGroups();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(zaloBot.getPublicStatus()));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+  }
+  else if (urlPath === '/api/zalo-bot/select-group' && req.method === 'POST') {
+    const body = await parseRequestBody(req);
+    zaloBot.selectGroup(body.groupId, body.groupName);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(zaloBot.getPublicStatus()));
+  }
+  else if (urlPath === '/api/zalo-bot/test' && req.method === 'POST') {
+    try {
+      await zaloBot.sendTestMessage();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true }));
+    } catch (err) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message || 'Không gửi được tin nhắn test' }));
+    }
+  }
+  else if (urlPath === '/api/zalo-bot/logout' && req.method === 'POST') {
+    zaloBot.logout();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(zaloBot.getPublicStatus()));
+  }
   else if (urlPath === '/api/health') {
     res.writeHead(200);
     res.end(JSON.stringify({ status: 'OK', server: 'Gold News & Auth Server v2.0' }));
@@ -4848,7 +4900,7 @@ const server = http.createServer(async (req, res) => {
       '.mp4': 'video/mp4',
       '.webm': 'video/webm'
     };
-    let relativePath = urlPath === '/' ? '/index.html' : urlPath;
+    let relativePath = urlPath === '/' ? '/index.html' : (urlPath === '/zalo-bot' ? '/zalo-bot.html' : urlPath);
     let safePath = path.normalize(relativePath).replace(/^(\.\.[\/\\])+/, '');
     let filePath = path.join(__dirname, safePath);
 
@@ -5261,6 +5313,7 @@ function startServerSignalEngine() {
             emitTradeUpdate({ id: trade.id, statusType: 'TRAILED_SL', triggerPrice: price, sl: trade.sl });
             const curPnl = calcPnl(cfg.key, profitDelta);
             addNotification('SIGNAL', `🛡️ KHÓA HÒA VỐN BẢO TOÀN VỐN: ${actionVerb} ${cfg.pair}`, `✅ Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã chạy +${curPnl.pips} pips (gần TP1). Đã dời SL về hòa vốn bù phí $${trade.sl.toFixed(dec)} giữ không gian gồng tới TP1!`);
+            try { zaloBot.notifyTradeUpdate({ event: 'BE_LOCK', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: curPnl }); } catch (_) {}
           }
 
           // Nấc 2: Đạt TP1 thực tế -> Dời SL Dương khóa lãi thực (~45% quãng TP1) & tiếp tục gồng TP2
@@ -5284,6 +5337,7 @@ function startServerSignalEngine() {
             syncSignalPatch({ hitTp1: true, winType: 'TP1', status: tp1Status, sl: trade.sl, pnlPips: tp1Pnl.pips, pnlUsd: tp1Pnl.usd });
             emitTradeUpdate({ id: trade.id, statusType: 'TP1_RIDE', triggerPrice: price, sl: trade.sl, pnlPips: tp1Pnl.pips, pnlUsd: tp1Pnl.usd });
             addNotification('SIGNAL', `🎯 ĐẠT TP1 ➔ KÉO SL DƯƠNG (GỒNG TP2 🚀): ${actionVerb} ${cfg.pair}`, `✅ Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã ĐẠT TP1 tại $${price.toFixed(dec)} (+${tp1Pnl.pips} pips / +$${tp1Pnl.usd}). Đã kéo SL Dương lên $${trade.sl.toFixed(dec)} bảo toàn lãi!`);
+            try { zaloBot.notifyTradeUpdate({ event: 'TP1', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: tp1Pnl }); } catch (_) {}
           }
 
           // Nấc 2b: Trailing SL bám dải Supertrend(10,3) sau khi đã đạt TP1 (không bao giờ lùi SL ngược)
@@ -5318,6 +5372,7 @@ function startServerSignalEngine() {
             syncSignalPatch({ hitTp1: true, hitTp2: true, winType: 'TP2', status: tp2Status, sl: trade.sl, pnlPips: tp2Pnl.pips, pnlUsd: tp2Pnl.usd });
             emitTradeUpdate({ id: trade.id, statusType: 'TP2', triggerPrice: price, sl: trade.sl, pnlPips: tp2Pnl.pips, pnlUsd: tp2Pnl.usd });
             addNotification('SIGNAL', `🎯 CHỐT LỜI TP2 (KHÓA SL TẠI TP1): ${actionVerb} ${cfg.pair}`, `🔥 Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã ĐẠT TP2 tại $${price.toFixed(dec)} (+${tp2Pnl.pips} pips / +$${tp2Pnl.usd}). Đã nâng SL khóa chặt mốc TP1 ($${trade.sl.toFixed(dec)})!`);
+            try { zaloBot.notifyTradeUpdate({ event: 'TP2', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: tp2Pnl }); } catch (_) {}
           }
 
           // Nấc 4: Đạt TP3 -> Đóng trọn sóng
@@ -5330,6 +5385,7 @@ function startServerSignalEngine() {
             syncSignalPatch({ hitTp1: true, hitTp2: true, hitTp3: true, winType: 'TP3', status: tp3Status, pnlPips: tp3Pnl.pips, pnlUsd: tp3Pnl.usd });
             emitTradeUpdate({ id: trade.id, statusType: 'TP3', triggerPrice: price, pnlPips: tp3Pnl.pips, pnlUsd: tp3Pnl.usd });
             addNotification('SIGNAL', `🏆 CHỐT LỜI TP3 KHỦNG (Trọn Sóng 🎯): ${actionVerb} ${cfg.pair}`, `🔥 Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} ĐẠT MỤC TIÊU TỐI ĐA TP3 tại $${price.toFixed(dec)} (+${tp3Pnl.pips} pips / +$${tp3Pnl.usd})!`);
+            try { zaloBot.notifyTradeUpdate({ event: 'TP3', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: tp3Pnl }); } catch (_) {}
             serverActiveTrades[cfg.key] = null;
           }
 
@@ -5348,6 +5404,7 @@ function startServerSignalEngine() {
               });
               emitTradeUpdate({ id: trade.id, statusType: 'TP2_SL_SECURED', triggerPrice: price, pnlPips: lockedPips, pnlUsd: lockedUsd });
               addNotification('SIGNAL', `🛡️ CHỐT LÃI TP2 / SL DƯƠNG: ${actionVerb} ${cfg.pair}`, `🛡️ Lệnh ${actionVerb} quay đầu chạm SL khóa tại $${price.toFixed(dec)}. Giữ trọn lãi TP1–TP2 (+${lockedPips} pips / +$${lockedUsd} USD)!`);
+              try { zaloBot.notifyTradeUpdate({ event: 'TP2_SL_SECURED', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: { pips: lockedPips, usd: lockedUsd } }); } catch (_) {}
               serverActiveTrades[cfg.key] = null;
             } else if (trade.hitTp1) {
               const lockedPips = Math.max(actualPnl.pips, 1);
@@ -5361,6 +5418,7 @@ function startServerSignalEngine() {
               });
               emitTradeUpdate({ id: trade.id, statusType: 'TP1_SL_SECURED', triggerPrice: price, pnlPips: lockedPips, pnlUsd: lockedUsd });
               addNotification('SIGNAL', `🛡️ CHỐT LÃI TP1 / SL DƯƠNG: ${actionVerb} ${cfg.pair}`, `🛡️ Lệnh ${actionVerb} chạm SL dời tại $${price.toFixed(dec)}. Khóa chặt an toàn (+${lockedPips} pips / +$${lockedUsd} USD)!`);
+              try { zaloBot.notifyTradeUpdate({ event: 'TP1_SL_SECURED', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: { pips: lockedPips, usd: lockedUsd } }); } catch (_) {}
               serverActiveTrades[cfg.key] = null;
             } else if (trade.trailedToBreakeven || (signalsDB.find(s => s && s.id === trade.id)?.trailedToBreakeven)) {
               const bePips = Math.max(actualPnl.pips, 1);
@@ -5374,6 +5432,7 @@ function startServerSignalEngine() {
               });
               emitTradeUpdate({ id: trade.id, statusType: 'BREAKEVEN', triggerPrice: price, pnlPips: bePips, pnlUsd: beUsd });
               addNotification('SIGNAL', `🛡️ CHỐT HÒA VỐN: ${actionVerb} ${cfg.pair}`, `🛡️ Lệnh ${actionVerb} chạm SL hòa vốn tại $${price.toFixed(dec)}. Bảo toàn vốn 100% (+${bePips} pips / +$${beUsd} USD)!`);
+              try { zaloBot.notifyTradeUpdate({ event: 'BREAKEVEN', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: { pips: bePips, usd: beUsd } }); } catch (_) {}
               serverActiveTrades[cfg.key] = null;
             } else {
               const lossPips = actualPnl.pips < 0 ? actualPnl.pips : cfg.slPips;
@@ -5381,6 +5440,7 @@ function startServerSignalEngine() {
               syncSignalPatch({ winType: 'LOSS', status: 'CẮT LỖ AN TOÀN (SL)', pnlPips: lossPips, pnlUsd: lossUsd });
               emitTradeUpdate({ id: trade.id, statusType: 'SL', triggerPrice: price, pnlPips: lossPips, pnlUsd: lossUsd });
               addNotification('SIGNAL', `🛑 NGỪNG LỆNH ${actionVerb} (THOÁT LỆNH AN TOÀN)`, `⚠️ Giá chạm mốc cắt lỗ $${price.toFixed(dec)} (${lossPips} pips). Chú ý thoát lệnh bảo toàn vốn.`);
+              try { zaloBot.notifyTradeUpdate({ event: 'SL', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: { pips: lossPips, usd: lossUsd } }); } catch (_) {}
               serverActiveTrades[cfg.key] = null;
             }
           }
@@ -5596,6 +5656,7 @@ function startServerSignalEngine() {
 
             const waveTitle = isScalp ? '🎯 TÍN HIỆU SÓNG NHỎ (SCALP M5)' : '🚀 TÍN HIỆU SÓNG LỚN (TREND M15)';
             addNotification('SIGNAL', `🚨 ${waveTitle} (${analysis.score}/100): ${sigType} ${cfg.pair}`, `🔔 ${analysis.marketStateLabel} | Vào ${sigType} tại $${entryPrice}. TP1: ${tp1}, SL: ${sl}`);
+            try { zaloBot.notifySignalNew(newSignal); } catch (_) {}
             console.log(`[Auto Engine] Phát tín hiệu ${waveType} [${analysis.score}/100 ${analysis.signalQualityState}]: ${newId} [${sigType} ${cfg.pair} @ ${entryPrice}, SL=${sl}, TP1=${tp1}]`);
         }
         } catch (assetErr) {
@@ -5674,5 +5735,6 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`[Gold News & Auth Server] Running on:`);
   console.log(` - Local:   http://localhost:${PORT}`);
   console.log(` - Network: http://192.168.1.100:${PORT}`);
+  zaloBot.init().catch(err => console.warn('[ZaloBot Init]', err && err.message ? err.message : err));
 });
 
