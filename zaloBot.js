@@ -45,6 +45,11 @@ class ZaloBotManager {
     const saved = safeReadSession();
     this.state = {
       enabled: saved.enabled !== undefined ? Boolean(saved.enabled) : true,
+      autoTrend: saved.autoTrend !== undefined ? Boolean(saved.autoTrend) : true,
+      autoNews: saved.autoNews !== undefined ? Boolean(saved.autoNews) : true,
+      lastTrendSlot: saved.lastTrendSlot || '',
+      lastNewsDate: saved.lastNewsDate || '',
+      notifiedNewsKeys: Array.isArray(saved.notifiedNewsKeys) ? saved.notifiedNewsKeys : [],
       credentials: saved.credentials || null,
       accountName: saved.accountName || '',
       accountId: saved.accountId || '',
@@ -84,6 +89,11 @@ class ZaloBotManager {
   persist() {
     safeWriteSession({
       enabled: this.state.enabled,
+      autoTrend: this.state.autoTrend,
+      autoNews: this.state.autoNews,
+      lastTrendSlot: this.state.lastTrendSlot,
+      lastNewsDate: this.state.lastNewsDate,
+      notifiedNewsKeys: this.state.notifiedNewsKeys,
       credentials: this.state.credentials,
       accountName: this.state.accountName,
       accountId: this.state.accountId,
@@ -242,8 +252,10 @@ class ZaloBotManager {
     }
 
     groups.sort((a, b) => {
-      const ap = String(a.name || '').toUpperCase().includes('PRIORITIZE') ? 0 : 1;
-      const bp = String(b.name || '').toUpperCase().includes('PRIORITIZE') ? 0 : 1;
+      const aName = String(a.name || '').toUpperCase();
+      const bName = String(b.name || '').toUpperCase();
+      const ap = (aName.includes('CĐ.HỖ TRỢ') || aName.includes('PRIORITIZE')) ? 0 : 1;
+      const bp = (bName.includes('CĐ.HỖ TRỢ') || bName.includes('PRIORITIZE')) ? 0 : 1;
       if (ap !== bp) return ap - bp;
       return String(a.name || '').localeCompare(String(b.name || ''));
     });
@@ -267,6 +279,13 @@ class ZaloBotManager {
     this.addLog(this.state.enabled ? 'Đã BẬT gửi tự động 24/7 lên nhóm Zalo.' : 'Đã TẠM TẮT gửi tự động lên nhóm Zalo.');
   }
 
+  setReportSettings({ autoTrend, autoNews }) {
+    if (autoTrend !== undefined) this.state.autoTrend = Boolean(autoTrend);
+    if (autoNews !== undefined) this.state.autoNews = Boolean(autoNews);
+    this.persist();
+    this.addLog(`Cập nhật nội dung: Xu hướng=${this.state.autoTrend ? 'BẬT' : 'TẮT'}, Tin tức=${this.state.autoNews ? 'BẬT' : 'TẮT'}`);
+  }
+
   logout() {
     if (this.qrSession.abortFn) {
       try { this.qrSession.abortFn(); } catch (_) {}
@@ -286,6 +305,8 @@ class ZaloBotManager {
     if (!this.state.credentials) return null;
     return JSON.stringify({
       enabled: this.state.enabled,
+      autoTrend: this.state.autoTrend,
+      autoNews: this.state.autoNews,
       credentials: this.state.credentials,
       accountName: this.state.accountName,
       accountId: this.state.accountId,
@@ -299,6 +320,8 @@ class ZaloBotManager {
       zcaReady: Boolean(zca),
       connected: this.connected,
       enabled: this.state.enabled,
+      autoTrend: this.state.autoTrend,
+      autoNews: this.state.autoNews,
       accountName: this.state.accountName,
       targetGroupId: this.state.targetGroupId,
       targetGroupName: this.state.targetGroupName,
@@ -330,10 +353,22 @@ class ZaloBotManager {
     if (!this.state.targetGroupId) {
       throw new Error('Chưa chọn nhóm Zalo nhận tín hiệu');
     }
-    await this.api.sendMessage(text, this.state.targetGroupId, zca.ThreadType.Group);
-    this.state.lastSentAt = new Date().toISOString();
-    this.state.lastError = null;
-    this.addLog(`Đã gửi ${label} -> "${this.state.targetGroupName || this.state.targetGroupId}"`);
+    try {
+      await this.api.sendMessage(text, this.state.targetGroupId, zca.ThreadType.Group);
+      this.state.lastSentAt = new Date().toISOString();
+      this.state.lastError = null;
+      this.addLog(`Đã gửi ${label} -> "${this.state.targetGroupName || this.state.targetGroupId}"`);
+    } catch (err) {
+      const msg = err && err.message ? err.message : String(err);
+      this.state.lastError = msg;
+      if (/zpw_sek|cookie|login|unauthorized|expired|session/i.test(msg)) {
+        this.connected = false;
+        this.addLog(`Phiên Zalo bị ngắt (${msg}). Hãy dùng nick phụ khác và không mở trùng trên trình duyệt web.`);
+      } else {
+        this.addLog(`Lỗi gửi ${label}: ${msg}`);
+      }
+      throw err;
+    }
   }
 
   async drainQueue() {
@@ -344,14 +379,7 @@ class ZaloBotManager {
         const item = this.sendQueue.shift();
         try {
           await this.sendDirect(item.text, item.label);
-        } catch (err) {
-          const msg = err && err.message ? err.message : String(err);
-          this.state.lastError = msg;
-          this.addLog(`Lỗi gửi ${item.label}: ${msg}`);
-          if (/cookie|login|unauthorized|expired|session/i.test(msg)) {
-            this.connected = false;
-          }
-        }
+        } catch (_) {}
         await new Promise(r => setTimeout(r, 700));
       }
     } finally {
@@ -364,6 +392,131 @@ class ZaloBotManager {
     if (!Number.isFinite(num)) return String(val ?? '-');
     const dec = String(assetKey || '').toLowerCase() === 'btc' ? 0 : 2;
     return '$' + num.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  getVnClock() {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const timeParts = now.toLocaleTimeString('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit'
+    }).split(':');
+    return {
+      dateStr,
+      hour: parseInt(timeParts[0], 10) || 0,
+      minute: parseInt(timeParts[1], 10) || 0,
+      hm: `${timeParts[0]}:${timeParts[1]}`
+    };
+  }
+
+  formatTrendReport(states) {
+    const vn = this.getVnClock();
+    const lines = [`📊 BẢN TIN XU HƯỚNG THỊ TRƯỜNG • ${vn.hm} (${vn.dateStr})`];
+    const order = [
+      { key: 'xau', label: '🟡 VÀNG (XAU/USD)' },
+      { key: 'btc', label: '🟠 BITCOIN (BTC/USD)' },
+      { key: 'xag', label: '⚪ BẠC (XAG/USD)' }
+    ];
+    for (const item of order) {
+      const s = states && states[item.key];
+      if (!s || !s.ready) continue;
+      const st = s.supertrend
+        ? `ST ${s.supertrend.dir === 'BULL' ? 'Xanh ↑' : 'Đỏ ↓'} ${this.fmtPrice(item.key, s.supertrend.value)}`
+        : '';
+      const mtf = s.mtf && s.mtf.summary ? s.mtf.summary : '';
+      const note = s.shouldEmit
+        ? `✅ Đạt chuẩn vào ${s.direction} (${s.score}/100)`
+        : (Array.isArray(s.blockReasons) && s.blockReasons[0] ? s.blockReasons[0] : `${s.score || 0}/100`);
+      lines.push(
+        `${item.label}: ${this.fmtPrice(item.key, s.livePrice)} | ${s.marketStateLabel || s.marketState}`,
+        `   • EMA20: ${this.fmtPrice(item.key, s.ema20)} | ${st}${mtf ? ' | ' + mtf : ''}`,
+        `   • Đánh giá: ${note}`
+      );
+    }
+    return lines.join('\n');
+  }
+
+  formatNewsReport(newsData) {
+    const vn = this.getVnClock();
+    const outlook = (newsData && newsData.dailyOutlook) || {};
+    const events = Array.isArray(newsData && newsData.events) ? newsData.events : [];
+    const important = events
+      .filter(e => /HIGH|MEDIUM/i.test(String(e.importance || e.impact || '')))
+      .slice(0, 4);
+
+    const lines = [`📰 PHÂN TÍCH TIN TỨC & VĨ MÔ • ${vn.dateStr} (${vn.hm})`];
+    if (outlook.macroSummary) lines.push(`• Tổng quan: ${outlook.macroSummary}`);
+    if (outlook.expectedVolatility) lines.push(`• Biến động dự kiến: ${outlook.expectedVolatility}`);
+
+    if (important.length > 0) {
+      lines.push('• Lịch tin đáng chú ý:');
+      for (const ev of important) {
+        const impTag = String(ev.importance || ev.impact || '').toUpperCase() === 'HIGH' ? '🔴' : '🟠';
+        const vals = [];
+        if (ev.actual && ev.actual !== '-') vals.push(`TT: ${ev.actual}`);
+        if (ev.forecast && ev.forecast !== '-') vals.push(`DB: ${ev.forecast}`);
+        if (ev.previous && ev.previous !== '-') vals.push(`Kỳ trước: ${ev.previous}`);
+        const valStr = vals.length > 0 ? ` (${vals.join(' | ')})` : '';
+        lines.push(`  ${impTag} ${ev.eventTimeVietnam || ev.time || '--:--'} ${ev.title_vn || ev.title}${valStr}`);
+      }
+    } else {
+      lines.push('• Hôm nay không có tin High Impact lớn, thị trường chạy chủ yếu theo kỹ thuật EMA/Supertrend.');
+    }
+
+    if (outlook.goldViewpointText) lines.push(`• Góc nhìn Vàng: ${outlook.goldViewpointText}`);
+    if (outlook.riskWarning) lines.push(`• Lưu ý rủi ro: ${outlook.riskWarning}`);
+    return lines.join('\n');
+  }
+
+  checkScheduledDigests({ states, newsData }) {
+    if (!zca || !this.connected || !this.api) return;
+    if (!this.state.enabled || !this.state.targetGroupId) return;
+
+    const vn = this.getVnClock();
+    const hmNum = vn.hour * 60 + vn.minute;
+
+    if (this.state.autoTrend && states) {
+      let slot = '';
+      if (hmNum >= 8 * 60 + 30 && hmNum < 9 * 60) slot = `${vn.dateStr}_SANG`;
+      else if (hmNum >= 14 * 60 && hmNum < 14 * 60 + 30) slot = `${vn.dateStr}_AU`;
+      else if (hmNum >= 19 * 60 + 30 && hmNum < 20 * 60) slot = `${vn.dateStr}_MY`;
+
+      if (slot && this.state.lastTrendSlot !== slot) {
+        this.state.lastTrendSlot = slot;
+        this.persist();
+        this.enqueueMessage(this.formatTrendReport(states), `XU HƯỚNG ${slot}`);
+      }
+    }
+
+    if (this.state.autoNews && newsData) {
+      const events = Array.isArray(newsData.events) ? newsData.events : [];
+      const releasedHigh = events.filter(e =>
+        String(e.importance || e.impact || '').toUpperCase() === 'HIGH' &&
+        e.actual && e.actual !== '-' &&
+        String(e.dateStr || e.eventDate || '') === vn.dateStr
+      );
+      const knownKeys = new Set(this.state.notifiedNewsKeys || []);
+      const newlyReleased = releasedHigh.filter(e => !knownKeys.has(`${e.id || e.title}:${e.actual}`));
+      const needMorning = hmNum >= 8 * 60 + 30 && hmNum < 9 * 60 && this.state.lastNewsDate !== vn.dateStr;
+
+      if (needMorning || newlyReleased.length > 0) {
+        newlyReleased.forEach(e => knownKeys.add(`${e.id || e.title}:${e.actual}`));
+        this.state.lastNewsDate = vn.dateStr;
+        this.state.notifiedNewsKeys = Array.from(knownKeys).slice(-60);
+        this.persist();
+        this.enqueueMessage(this.formatNewsReport(newsData), 'PHÂN TÍCH TIN TỨC');
+      }
+    }
+  }
+
+  async sendTrendNow(states) {
+    await this.sendDirect(this.formatTrendReport(states), 'XU HƯỚNG NGAY');
+  }
+
+  async sendNewsNow(newsData) {
+    await this.sendDirect(this.formatNewsReport(newsData), 'TIN TỨC NGAY');
   }
 
   notifySignalNew(sig) {
@@ -414,7 +567,7 @@ class ZaloBotManager {
       '🔔 TEST ZALO BOT 24/7 (SERVER RENDER)',
       `• Nick gửi: ${this.state.accountName || 'Nick Zalo phụ'}`,
       `• Nhóm nhận: ${this.state.targetGroupName || this.state.targetGroupId}`,
-      `• Thời gian: ${vnTime} — Đã sẵn sàng tự động báo Tín hiệu / TP / SL / SL Dương kể cả khi tắt máy!`
+      `• Thời gian: ${vnTime} — Đã sẵn sàng tự động báo Tín hiệu / Xu hướng / Tin tức kể cả khi tắt máy!`
     ].join('\n');
     await this.sendDirect(text, 'TEST 24/7');
   }

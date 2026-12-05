@@ -150,7 +150,7 @@
 
     <div class="card">
       <div class="card-title">
-        <span>2. Nhóm Zalo nhận tín hiệu</span>
+        <span>2. Nhóm Zalo nhận Tín hiệu + Xu hướng + Tin tức</span>
         <button id="refreshGroupsBtn" class="btn btn-dark" style="padding:5px 10px;font-size:12px;">Làm mới nhóm</button>
       </div>
       <div class="row" style="margin-bottom: 10px;">
@@ -159,10 +159,22 @@
         </select>
         <button id="saveGroupBtn" class="btn btn-green">Lưu nhóm</button>
       </div>
-      <div class="row">
-        <button id="testBtn" class="btn btn-gold">Gửi tin nhắn Test 24/7 vào nhóm</button>
-        <span id="testHint" class="muted"></span>
+      <div style="margin: 10px 0 12px; display:flex; flex-direction:column; gap:6px; font-size:13px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input id="autoTrendChk" type="checkbox" checked />
+          <span>Tự động gửi Bản tin Xu hướng XAU/BTC/XAG theo phiên (08:30, 14:00, 19:30)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input id="autoNewsChk" type="checkbox" checked />
+          <span>Tự động gửi Phân tích Tin tức sáng &amp; khi tin High Impact công bố</span>
+        </label>
       </div>
+      <div class="row" style="margin-bottom: 8px;">
+        <button id="sendTrendBtn" class="btn btn-gold">📊 Gửi Xu Hướng Ngay</button>
+        <button id="sendNewsBtn" class="btn btn-gold">📰 Gửi Phân Tích Tin Ngay</button>
+        <button id="testBtn" class="btn btn-dark">Gửi tin Test 24/7</button>
+      </div>
+      <div id="testHint" class="muted"></div>
     </div>
 
     <div class="card">
@@ -185,6 +197,10 @@
     const groupSelect = document.getElementById('groupSelect');
     const refreshGroupsBtn = document.getElementById('refreshGroupsBtn');
     const saveGroupBtn = document.getElementById('saveGroupBtn');
+    const autoTrendChk = document.getElementById('autoTrendChk');
+    const autoNewsChk = document.getElementById('autoNewsChk');
+    const sendTrendBtn = document.getElementById('sendTrendBtn');
+    const sendNewsBtn = document.getElementById('sendNewsBtn');
     const testBtn = document.getElementById('testBtn');
     const testHint = document.getElementById('testHint');
     const logsBox = document.getElementById('logsBox');
@@ -213,6 +229,8 @@
       toggleBtn.textContent = s.enabled ? 'Tự động gửi: ĐANG BẬT' : 'Tự động gửi: ĐANG TẮT';
       toggleBtn.className = `btn ${s.enabled ? 'btn-green' : 'btn-dark'}`;
       toggleBtn.dataset.enabled = s.enabled ? '1' : '0';
+      autoTrendChk.checked = s.autoTrend !== false;
+      autoNewsChk.checked = s.autoNews !== false;
       logoutBtn.style.display = s.connected ? 'inline-block' : 'none';
 
       // Groups dropdown
@@ -316,17 +334,32 @@
       renderStatus(res);
     });
 
-    testBtn.addEventListener('click', async () => {
-      testBtn.disabled = true;
+    async function saveReportSettings() {
+      const res = await api('/api/zalo-bot/settings', 'POST', {
+        autoTrend: autoTrendChk.checked,
+        autoNews: autoNewsChk.checked
+      });
+      renderStatus(res);
+    }
+
+    autoTrendChk.addEventListener('change', saveReportSettings);
+    autoNewsChk.addEventListener('change', saveReportSettings);
+
+    async function triggerSend(endpoint, btn, okMsg) {
+      btn.disabled = true;
       testHint.textContent = 'Đang gửi...';
       try {
-        const res = await api('/api/zalo-bot/test', 'POST');
-        testHint.textContent = res.ok ? '✅ Đã gửi vào nhóm Zalo!' : ('❌ ' + (res.error || 'Lỗi gửi'));
+        const res = await api(endpoint, 'POST');
+        testHint.textContent = res.ok ? okMsg : ('❌ ' + (res.error || 'Lỗi gửi'));
         await refreshStatus();
       } finally {
-        testBtn.disabled = false;
+        btn.disabled = false;
       }
-    });
+    }
+
+    sendTrendBtn.addEventListener('click', () => triggerSend('/api/zalo-bot/send-trend', sendTrendBtn, '✅ Đã gửi Bản tin Xu hướng vào nhóm!'));
+    sendNewsBtn.addEventListener('click', () => triggerSend('/api/zalo-bot/send-news', sendNewsBtn, '✅ Đã gửi Phân tích Tin tức vào nhóm!'));
+    testBtn.addEventListener('click', () => triggerSend('/api/zalo-bot/test', testBtn, '✅ Đã gửi tin Test vào nhóm Zalo!'));
 
     refreshStatus();
     setInterval(refreshStatus, 8000);

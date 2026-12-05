@@ -4883,6 +4883,33 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(zaloBot.getPublicStatus()));
   }
+  else if (urlPath === '/api/zalo-bot/settings' && req.method === 'POST') {
+    const body = await parseRequestBody(req);
+    zaloBot.setReportSettings({ autoTrend: body.autoTrend, autoNews: body.autoNews });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(zaloBot.getPublicStatus()));
+  }
+  else if (urlPath === '/api/zalo-bot/send-trend' && req.method === 'POST') {
+    try {
+      await zaloBot.sendTrendNow(latestMarketStates);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true }));
+    } catch (err) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message || 'Không gửi được bản tin xu hướng' }));
+    }
+  }
+  else if (urlPath === '/api/zalo-bot/send-news' && req.method === 'POST') {
+    try {
+      const newsData = await getNormalizedCalendarData({});
+      await zaloBot.sendNewsNow(newsData);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true }));
+    } catch (err) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message || 'Không gửi được phân tích tin tức' }));
+    }
+  }
   else if (urlPath === '/api/health') {
     res.writeHead(200);
     res.end(JSON.stringify({ status: 'OK', server: 'Gold News & Auth Server v2.0' }));
@@ -5736,5 +5763,11 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(` - Local:   http://localhost:${PORT}`);
   console.log(` - Network: http://192.168.1.100:${PORT}`);
   zaloBot.init().catch(err => console.warn('[ZaloBot Init]', err && err.message ? err.message : err));
+  setInterval(async () => {
+    try {
+      const newsData = await getNormalizedCalendarData({});
+      zaloBot.checkScheduledDigests({ states: latestMarketStates, newsData });
+    } catch (_) {}
+  }, 60 * 1000);
 });
 
