@@ -4885,13 +4885,18 @@ const server = http.createServer(async (req, res) => {
   }
   else if (urlPath === '/api/zalo-bot/settings' && req.method === 'POST') {
     const body = await parseRequestBody(req);
-    zaloBot.setReportSettings({ autoTrend: body.autoTrend, autoNews: body.autoNews });
+    zaloBot.setReportSettings({
+      autoTrend: body.autoTrend,
+      autoNews: body.autoNews,
+      includeDisclaimerText: body.includeDisclaimerText,
+      includeDisclaimerImage: body.includeDisclaimerImage
+    });
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(zaloBot.getPublicStatus()));
   }
   else if (urlPath === '/api/zalo-bot/send-trend' && req.method === 'POST') {
     try {
-      await zaloBot.sendTrendNow(latestMarketStates);
+      await zaloBot.sendTrendNow(latestMarketStates, isGoldMarketOpen());
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: true }));
     } catch (err) {
@@ -5766,7 +5771,7 @@ server.listen(PORT, '0.0.0.0', () => {
   setInterval(async () => {
     try {
       const newsData = await getNormalizedCalendarData({});
-      zaloBot.checkScheduledDigests({ states: latestMarketStates, newsData });
+      zaloBot.checkScheduledDigests({ states: latestMarketStates, newsData, isGoldMarketOpen: isGoldMarketOpen() });
     } catch (_) {}
   }, 60 * 1000);
 });

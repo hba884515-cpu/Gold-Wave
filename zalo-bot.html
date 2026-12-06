@@ -159,15 +159,27 @@
         </select>
         <button id="saveGroupBtn" class="btn btn-green">Lưu nhóm</button>
       </div>
-      <div style="margin: 10px 0 12px; display:flex; flex-direction:column; gap:6px; font-size:13px;">
+      <div style="margin: 10px 0 12px; display:flex; flex-direction:column; gap:7px; font-size:13px;">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
           <input id="autoTrendChk" type="checkbox" checked />
           <span>Tự động gửi Bản tin Xu hướng XAU/BTC/XAG theo phiên (08:30, 14:00, 19:30)</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
           <input id="autoNewsChk" type="checkbox" checked />
-          <span>Tự động gửi Phân tích Tin tức sáng &amp; khi tin High Impact công bố</span>
+          <span>Tự động gửi Tin tức (Sáng 08:30, Chiều 14:00 nếu có tin, Tối 19:30), nhắc trước 15p tin mạnh &amp; khi ra số liệu</span>
         </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input id="includeDisclaimerTextChk" type="checkbox" checked />
+          <span>Đính kèm đoạn <b>Lưu ý tham khảo (Gold Wave V8)</b> ở cuối Tín hiệu mới, Xu hướng &amp; Tin tức</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input id="includeDisclaimerImageChk" type="checkbox" checked />
+          <span>Đính kèm <b>Ảnh minh họa Lưu ý Gold Wave V8</b> khi gửi Tín hiệu mới, Xu hướng &amp; Tin tức</span>
+        </label>
+      </div>
+      <div style="margin: 0 0 12px; padding: 10px; background:#0b1120; border:1px solid #1e293b; border-radius:10px;">
+        <div class="muted" style="font-size:12px; margin-bottom:8px;">🖼️ Ảnh minh họa sẽ tự động gửi kèm (giữ nguyên gọn nhẹ cho tin TP / SL Dương):</div>
+        <img src="/assets/gold-wave-disclaimer.png" alt="Lưu ý Gold Wave V8" style="width:100%; border-radius:8px; border:1px solid rgba(250,204,21,0.3); display:block;" />
       </div>
       <div class="row" style="margin-bottom: 8px;">
         <button id="sendTrendBtn" class="btn btn-gold">📊 Gửi Xu Hướng Ngay</button>
@@ -199,6 +211,8 @@
     const saveGroupBtn = document.getElementById('saveGroupBtn');
     const autoTrendChk = document.getElementById('autoTrendChk');
     const autoNewsChk = document.getElementById('autoNewsChk');
+    const includeDisclaimerTextChk = document.getElementById('includeDisclaimerTextChk');
+    const includeDisclaimerImageChk = document.getElementById('includeDisclaimerImageChk');
     const sendTrendBtn = document.getElementById('sendTrendBtn');
     const sendNewsBtn = document.getElementById('sendNewsBtn');
     const testBtn = document.getElementById('testBtn');
@@ -231,6 +245,8 @@
       toggleBtn.dataset.enabled = s.enabled ? '1' : '0';
       autoTrendChk.checked = s.autoTrend !== false;
       autoNewsChk.checked = s.autoNews !== false;
+      includeDisclaimerTextChk.checked = s.includeDisclaimerText !== false;
+      includeDisclaimerImageChk.checked = s.includeDisclaimerImage !== false;
       logoutBtn.style.display = s.connected ? 'inline-block' : 'none';
 
       // Groups dropdown
@@ -337,13 +353,17 @@
     async function saveReportSettings() {
       const res = await api('/api/zalo-bot/settings', 'POST', {
         autoTrend: autoTrendChk.checked,
-        autoNews: autoNewsChk.checked
+        autoNews: autoNewsChk.checked,
+        includeDisclaimerText: includeDisclaimerTextChk.checked,
+        includeDisclaimerImage: includeDisclaimerImageChk.checked
       });
       renderStatus(res);
     }
 
     autoTrendChk.addEventListener('change', saveReportSettings);
     autoNewsChk.addEventListener('change', saveReportSettings);
+    includeDisclaimerTextChk.addEventListener('change', saveReportSettings);
+    includeDisclaimerImageChk.addEventListener('change', saveReportSettings);
 
     async function triggerSend(endpoint, btn, okMsg) {
       btn.disabled = true;
