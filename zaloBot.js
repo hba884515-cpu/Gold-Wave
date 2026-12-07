@@ -496,34 +496,146 @@ class ZaloBotManager {
     };
   }
 
+  getSessionTag(hour, minute) {
+    const hm = hour * 60 + minute;
+    if (hm >= 6 * 60 && hm < 12 * 60 + 30) return 'PHIÊN SÁNG (Á)';
+    if (hm >= 12 * 60 + 30 && hm < 18 * 60 + 30) return 'PHIÊN CHIỀU (ÂU)';
+    if (hm >= 18 * 60 + 30) return 'PHIÊN TỐI (MỸ)';
+    return 'NGOÀI GIỜ';
+  }
+
+  computeSwingLevels(key, s) {
+    const price = Number(s.livePrice) || 0;
+    const defaultAtr = key === 'btc' ? 250 : (key === 'xag' ? 0.25 : 8);
+    const atr = Number(s.atr) > 0 ? Number(s.atr) : defaultAtr;
+    const eps = atr * 0.05;
+
+    const rawCandidates = [
+      s.ema20,
+      s.ema50,
+      s.lastSwingLow,
+      s.lastSwingHigh,
+      s.swBottom,
+      s.swTop,
+      s.supertrend && s.supertrend.value
+    ].map(Number).filter(v => Number.isFinite(v) && v > 0);
+
+    const supports = [...new Set(rawCandidates.filter(v => v < price - eps))].sort((a, b) => b - a);
+    const resistances = [...new Set(rawCandidates.filter(v => v > price + eps))].sort((a, b) => a - b);
+
+    const s1 = supports[0] || (price - atr * 1.15);
+    const s2 = supports[1] && supports[1] < s1 - eps ? supports[1] : (s1 - atr * 1.25);
+    const r1 = resistances[0] || (price + atr * 1.15);
+    const r2 = resistances[1] && resistances[1] > r1 + eps ? resistances[1] : (r1 + atr * 1.25);
+
+    const swBottom = Number.isFinite(Number(s.swBottom)) && Number(s.swBottom) > 0
+      ? Math.min(Number(s.swBottom), s1)
+      : s1;
+    const swTop = Number.isFinite(Number(s.swTop)) && Number(s.swTop) > 0
+      ? Math.max(Number(s.swTop), r1)
+      : r1;
+
+    return { s1, s2, r1, r2, swBottom, swTop, atr };
+  }
+
   formatTrendReport(states, goldOpen = true) {
     const vn = this.getVnClock();
-    const lines = [`📊 BẢN TIN XU HƯỚNG THỊ TRƯỜNG • ${vn.hm} (${vn.dateStr})`];
+    const sessionTag = this.getSessionTag(vn.hour, vn.minute);
+    const lines = [`📊 PHÂN TÍCH XU HƯỚNG & KỲ VỌNG SWING • ${sessionTag} • ${vn.hm} (${vn.dateStr})`];
     const order = [
       { key: 'xau', label: '🟡 VÀNG (XAU/USD)' },
       { key: 'btc', label: '🟠 BITCOIN (BTC/USD)' },
       { key: 'xag', label: '⚪ BẠC (XAG/USD)' }
     ];
+
     let hasGoldOrSilver = false;
     for (const item of order) {
       const s = states && states[item.key];
       if (!s || !s.ready) continue;
-      if (item.key === 'xau' || item.key === 'xag') hasGoldOrSilver = true;
-      const st = s.supertrend
+      const isMetal = item.key === 'xau' || item.key === 'xag';
+      if (isMetal) hasGoldOrSilver = true;
+
+      const lv = this.computeSwingLevels(item.key, s);
+      const score = Number(s.score) || 0;
+      const dir = String(s.direction || 'BUY').toUpperCase();
+      const stateUp = String(s.marketState || '').toUpperCase();
+      const priceNum = Number(s.livePrice) || 0;
+      const ema20Num = Number(s.ema20) || priceNum;
+      const isBuyBias = dir === 'BUY';
+      const isSideway = /SIDEWAY|CHOPPY|RANGE|SW\b/.test(stateUp);
+      const isPullback = !s.shouldEmit && score < 75 && (/PULLBACK/.test(stateUp) || Boolean(s.choch));
+      const closedTag = (isMetal && !goldOpen) ? ' [Chốt tuần - Đang nghỉ]' : '';
+
+      const ema20Str = this.fmtPrice(item.key, s.ema20);
+      const ema50Str = s.ema50 ? this.fmtPrice(item.key, s.ema50) : '-';
+      const stStr = s.supertrend
         ? `ST ${s.supertrend.dir === 'BULL' ? 'Xanh ↑' : 'Đỏ ↓'} ${this.fmtPrice(item.key, s.supertrend.value)}`
         : '';
-      const mtf = s.mtf && s.mtf.summary ? s.mtf.summary : '';
-      const note = s.shouldEmit
-        ? `✅ Đạt chuẩn vào ${s.direction} (${s.score}/100)`
-        : (Array.isArray(s.blockReasons) && s.blockReasons[0] ? s.blockReasons[0] : `${s.score || 0}/100`);
+      const mtfStr = s.mtf && s.mtf.summary ? s.mtf.summary : '';
+
+      // 1. Giải thích xu hướng bằng ngôn ngữ dễ hiểu
+      let trendPlain = '';
+      if (isSideway) {
+        trendPlain = `Đang ĐI NGANG tích lũy trong hộp SW (${score}/100) — hai bên Mua/Bán giằng co quanh EMA20 (${ema20Str}).`;
+      } else if (isPullback) {
+        const biasTxt = isBuyBias ? 'Xu hướng chính vẫn nghiêng TĂNG' : 'Xu hướng chính vẫn nghiêng GIẢM';
+        const chochTxt = s.choch ? ' và đang có nhịp chỉnh/rung lắc ngắn hạn' : ' nhưng giá đang hồi kỹ thuật về vùng đệm';
+        trendPlain = `${biasTxt}${chochTxt} (${score}/100).`;
+      } else if (stateUp.includes('UPTREND') || isBuyBias) {
+        trendPlain = `Đang TĂNG chủ đạo (${score}/100) — giá giữ trên EMA20 (${ema20Str}) & EMA50 (${ema50Str}), cấu trúc ${s.structure || 'HH/HL'} ủng hộ phe Mua.`;
+      } else {
+        trendPlain = `Đang GIẢM chủ đạo (${score}/100) — giá nằm dưới EMA20 (${ema20Str}) & EMA50 (${ema50Str}), cấu trúc ${s.structure || 'LH/LL'} ủng hộ phe Bán.`;
+      }
+
+      // 2. Kỳ vọng kiểu Swing / Hộp SW (2 chiều rõ ràng theo đúng vị thế giá thực tế)
+      let swingExpect = '';
+      if (isSideway) {
+        swingExpect = `Giá chạy biên Hộp SW ${this.fmtPrice(item.key, lv.swBottom)} – ${this.fmtPrice(item.key, lv.swTop)}. Kỳ vọng bật hồi khi chạm đáy hộp ${this.fmtPrice(item.key, lv.s1)} và chững lại ở đỉnh hộp ${this.fmtPrice(item.key, lv.r1)}; chỉ mở sóng mới khi nến đóng phá hẳn khỏi hộp.`;
+      } else if (isPullback || score < 70) {
+        if (isBuyBias) {
+          const confirmStep = priceNum < ema20Num
+            ? `và đóng nến vượt lại EMA20 (${ema20Str})`
+            : `và giữ vững quanh EMA20 (${ema20Str})`;
+          swingExpect = `Nhịp hồi/giằng co vùng ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)}. Nếu giữ trên Hỗ trợ ${this.fmtPrice(item.key, lv.s1)} ${confirmStep}, kỳ vọng bật lên ${this.fmtPrice(item.key, lv.r1)} → ${this.fmtPrice(item.key, lv.r2)}. Ngược lại nếu thủng ${this.fmtPrice(item.key, lv.s1)}, dễ lùi về ${this.fmtPrice(item.key, lv.s2)}.`;
+        } else {
+          const confirmStep = priceNum > ema20Num
+            ? `và đóng nến xuống dưới lại EMA20 (${ema20Str})`
+            : `và bị ép dưới EMA20 (${ema20Str})`;
+          swingExpect = `Nhịp hồi/giằng co vùng ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)}. Nếu giữ dưới Kháng cự ${this.fmtPrice(item.key, lv.r1)} ${confirmStep}, kỳ vọng ép xuống ${this.fmtPrice(item.key, lv.s1)} → ${this.fmtPrice(item.key, lv.s2)}.`;
+        }
+      } else if (isBuyBias) {
+        swingExpect = `Giữ vững trên đệm EMA20 (${ema20Str}) / Hỗ trợ ${this.fmtPrice(item.key, lv.s1)}, kỳ vọng sóng Swing tiếp tục đẩy lên test Kháng cự ${this.fmtPrice(item.key, lv.r1)} (vượt đẹp hướng tới ${this.fmtPrice(item.key, lv.r2)}). Mất mốc ${this.fmtPrice(item.key, lv.s1)} mới suy yếu.`;
+      } else {
+        swingExpect = `Bị chặn dưới đệm EMA20 (${ema20Str}) / Kháng cự ${this.fmtPrice(item.key, lv.r1)}, kỳ vọng sóng Swing ép xuống Hỗ trợ ${this.fmtPrice(item.key, lv.s1)} (thủng tiếp hướng về ${this.fmtPrice(item.key, lv.s2)}).`;
+      }
+
+      // 3. Định hướng hành động cụ thể
+      let actionLine = '';
+      if (s.shouldEmit) {
+        actionLine = `✅ Đạt chuẩn tín hiệu ${dir} (${score}/100) — theo dõi điểm Entry/TP/SL chi tiết ở tin báo lệnh.`;
+      } else {
+        const block0 = Array.isArray(s.blockReasons) && s.blockReasons[0] ? s.blockReasons[0] : '';
+        if (isSideway) {
+          actionLine = `⏳ Hạn chế vào lệnh giữa hộp SW (dễ quét 2 đầu); chỉ canh phản ứng tại ${this.fmtPrice(item.key, lv.s1)} / ${this.fmtPrice(item.key, lv.r1)} hoặc chờ phá hộp.`;
+        } else if (score >= 75) {
+          actionLine = `🎯 Thiết lập đẹp (${score}/100): Ưu tiên canh ${isBuyBias ? 'MUA' : 'BÁN'} thuận xu hướng quanh EMA20 (${ema20Str}) — ${block0 || 'chờ nến đóng xác nhận'}. Tránh FOMO đuổi xa EMA!`;
+        } else {
+          actionLine = `👀 Chưa vào lệnh (${score}/100) — ${block0 || 'chờ đồng thuận rõ hơn mới có kèo chuẩn'}.`;
+        }
+      }
+
       lines.push(
-        `${item.label}: ${this.fmtPrice(item.key, s.livePrice)} | ${s.marketStateLabel || s.marketState}`,
-        `   • EMA20: ${this.fmtPrice(item.key, s.ema20)} | ${st}${mtf ? ' | ' + mtf : ''}`,
-        `   • Đánh giá: ${note}`
+        `\n${item.label}${closedTag} • Giá: ${this.fmtPrice(item.key, s.livePrice)}`,
+        `• Xu hướng: ${trendPlain}`,
+        `• Kỹ thuật: EMA20 ${ema20Str} | EMA50 ${ema50Str}${stStr ? ' | ' + stStr : ''}${mtfStr ? ' | ' + mtfStr : ''}`,
+        `• Vùng Swing & Hộp SW: Hỗ trợ ${this.fmtPrice(item.key, lv.s1)} (${this.fmtPrice(item.key, lv.s2)}) | Kháng cự ${this.fmtPrice(item.key, lv.r1)} (${this.fmtPrice(item.key, lv.r2)})`,
+        `• Kỳ vọng Swing: ${swingExpect}`,
+        `• Hành động: ${actionLine}`
       );
     }
+
     if (!goldOpen || !hasGoldOrSilver) {
-      lines.push('🟡 VÀNG & ⚪ BẠC: Đang nghỉ cuối tuần (tự mở lại 05:00 sáng Thứ 2 VN).');
+      lines.push('\n🕒 Lưu ý phiên: Vàng & Bạc đang nghỉ cuối tuần (tự mở lại 05:00 sáng Thứ 2 VN) — số liệu Vàng/Bạc ở trên là mốc chốt tuần tham khảo chuẩn bị phiên Á.');
     }
     return lines.join('\n');
   }

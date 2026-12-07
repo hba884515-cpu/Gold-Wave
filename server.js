@@ -3344,8 +3344,12 @@ async function evaluateAssetMarketState(assetKey) {
         : (m5StructLabel === 'LH/LL' || m5Bos === 'BOS_BEAR')
     ));
     const mtfAlignedOk = analysis5m.mtf && analysis5m.mtf.alignedCount >= 3 && !analysis5m.mtf.conflict;
+    const expectedBias = analysis5m.direction === 'BUY' ? 'BULL' : 'BEAR';
+    const h1Dir = analysis5m.mtf && analysis5m.mtf.tfs && analysis5m.mtf.tfs.h1 ? analysis5m.mtf.tfs.h1.dir : 'NEUTRAL';
+    const h1AlignedStrict = h1Dir === expectedBias;
+    const m15StOpposing = !!(analysis && analysis.supertrend && analysis.supertrend.dir && analysis.supertrend.dir !== expectedBias);
 
-    if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 82 && mtfAlignedOk && m5StructValid) {
+    if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 86 && mtfAlignedOk && m5StructValid && h1AlignedStrict && !m15StOpposing) {
       analysis = {
         ...analysis5m,
         waveType: 'SCALP',
