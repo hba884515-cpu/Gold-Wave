@@ -775,17 +775,25 @@
     const dec = assetCfg.decimals;
     const minValidBox = Math.max(atr * 2.2, assetCfg.minBoxWidth);
     let rangeReversal = null;
-    if (isSideway && !isChop && !isBreakoutUp && !isBreakoutDown && swRange >= minValidBox) {
+    if (assetCfg.waveType !== 'SCALP' && isSideway && !isChop && chopSigns <= 1 && !isBreakoutUp && !isBreakoutDown && swRange >= minValidBox) {
       const body = Math.abs(bar.close - bar.open);
       const lowerWick = Math.min(bar.open, bar.close) - bar.low;
       const upperWick = bar.high - Math.max(bar.open, bar.close);
       const nearBottom = bar.low <= swBottom + swRange * 0.22 && livePrice <= swBottom + swRange * 0.35 && bar.close > swBottom;
       const nearTop = bar.high >= swTop - swRange * 0.22 && livePrice >= swTop - swRange * 0.35 && bar.close < swTop;
 
-      if (nearBottom && bar.close > bar.open && (lowerWick >= body * 0.5 || body >= atr * 0.3)) {
-        rangeReversal = { direction: 'BUY', edge: swBottom, target: swBottom + swRange * 0.75 };
-      } else if (nearTop && bar.close < bar.open && (upperWick >= body * 0.5 || body >= atr * 0.3)) {
-        rangeReversal = { direction: 'SELL', edge: swTop, target: swTop - swRange * 0.75 };
+      if (nearBottom && bar.close > bar.open && (lowerWick >= body * 0.5 || body >= atr * 0.3) && livePrice > bar.open && livePrice >= bar.close - atr * 0.10) {
+        const mtfBuy = evaluateMTFAlignment('BUY', options.mtfContext, livePrice);
+        const h1Dir = mtfBuy.tfs && mtfBuy.tfs.h1 ? mtfBuy.tfs.h1.dir : 'NEUTRAL';
+        if (!mtfBuy.conflict && h1Dir !== 'BEAR' && (!mtfBuy.tfs || !mtfBuy.tfs.m5 || mtfBuy.tfs.m5.dir !== 'BEAR')) {
+          rangeReversal = { direction: 'BUY', edge: swBottom, target: swBottom + swRange * 0.75 };
+        }
+      } else if (nearTop && bar.close < bar.open && (upperWick >= body * 0.5 || body >= atr * 0.3) && livePrice < bar.open && livePrice <= bar.close + atr * 0.10) {
+        const mtfSell = evaluateMTFAlignment('SELL', options.mtfContext, livePrice);
+        const h1Dir = mtfSell.tfs && mtfSell.tfs.h1 ? mtfSell.tfs.h1.dir : 'NEUTRAL';
+        if (!mtfSell.conflict && h1Dir !== 'BULL' && (!mtfSell.tfs || !mtfSell.tfs.m5 || mtfSell.tfs.m5.dir !== 'BULL')) {
+          rangeReversal = { direction: 'SELL', edge: swTop, target: swTop - swRange * 0.75 };
+        }
       }
     }
 
@@ -794,7 +802,7 @@
     const dirIsBuy = activeDirection === 'BUY';
 
     if (rangeReversal) {
-      finalScore = 78;
+      finalScore = 82;
       signalQualityState = 'CONFIRMED';
       marketState = 'SIDEWAY';
       marketStateLabel = `SIDEWAY (Đảo chiều biên ${dirIsBuy ? 'dưới' : 'trên'} [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}])`;
@@ -841,7 +849,7 @@
       else if (finalScore >= 75) signalQualityState = 'CONFIRMED';
     }
 
-    const minEmitScore = assetCfg.waveType === 'SCALP' ? 80 : 78;
+    const minEmitScore = assetCfg.waveType === 'SCALP' ? 84 : 82;
 
     // Tính trước khoảng SL cấu trúc gọn quanh vùng hồi EMA50 / đáy-đỉnh cục bộ 6 nến gần nhất
     let slPrice, tp1Price, tp2Price, tp3Price, invalidationPrice;
@@ -933,7 +941,7 @@
     if (!liveConfirmsDir) blockReasons.push(`Giá live ($${livePrice.toFixed(dec)}) chưa giữ vững đúng phía EMA bảo vệ ($${activeGuardEma.toFixed(dec)})`);
     if (best.mtf.conflict && !rangeReversal) blockReasons.push(`Xung đột đa khung (${best.mtf.summary})`);
     if (mtfM5Opposing && !rangeReversal) blockReasons.push(`Khung M5 đang đi ngược hướng (${best.mtf.summary})`);
-    if (finalScore < minEmitScore) blockReasons.push(`Điểm chất lượng ${finalScore}/100 (< ${minEmitScore} SNIPER)`);
+    if (!rangeReversal && finalScore < minEmitScore) blockReasons.push(`Điểm chất lượng ${finalScore}/100 (< ${minEmitScore} SNIPER)`);
 
     const stSummaryTag = stClosed ? ` • ST(10,3) ${dirIsBuy ? '↑' : '↓'} $${stClosed.value.toFixed(dec)}` : '';
     const reasonText = shouldEmit
