@@ -562,7 +562,7 @@ class ZaloBotManager {
       const priceNum = Number(s.livePrice) || 0;
       const ema20Num = Number(s.ema20) || priceNum;
       const isBuyBias = dir === 'BUY';
-      const isSideway = /SIDEWAY|CHOPPY|RANGE|SW\b/.test(stateUp);
+      const isSideway = /SIDEWAY|CHOP|RANGE|SW\b/.test(stateUp);
       const isPullback = !s.shouldEmit && score < 75 && (/PULLBACK/.test(stateUp) || Boolean(s.choch));
       const closedTag = (isMetal && !goldOpen) ? ' [Chốt tuần - Đang nghỉ]' : '';
 
@@ -576,7 +576,7 @@ class ZaloBotManager {
       // 1. Giải thích xu hướng bằng ngôn ngữ dễ hiểu
       let trendPlain = '';
       if (isSideway) {
-        trendPlain = `Đang ĐI NGANG tích lũy trong hộp SW (${score}/100) — hai bên Mua/Bán giằng co quanh EMA20 (${ema20Str}).`;
+        trendPlain = `⏸️ ĐANG ĐI NGANG (SIDEWAY) trong hộp SW (${score}/100) — không có động lượng sóng rõ, không cần vào lệnh lúc này.`;
       } else if (isPullback) {
         const biasTxt = isBuyBias ? 'Xu hướng chính vẫn nghiêng TĂNG' : 'Xu hướng chính vẫn nghiêng GIẢM';
         const chochTxt = s.choch ? ' và đang có nhịp chỉnh/rung lắc ngắn hạn' : ' nhưng giá đang hồi kỹ thuật về vùng đệm';
@@ -590,7 +590,7 @@ class ZaloBotManager {
       // 2. Kỳ vọng kiểu Swing / Hộp SW (2 chiều rõ ràng theo đúng vị thế giá thực tế)
       let swingExpect = '';
       if (isSideway) {
-        swingExpect = `Giá chạy biên Hộp SW ${this.fmtPrice(item.key, lv.swBottom)} – ${this.fmtPrice(item.key, lv.swTop)}. Kỳ vọng bật hồi khi chạm đáy hộp ${this.fmtPrice(item.key, lv.s1)} và chững lại ở đỉnh hộp ${this.fmtPrice(item.key, lv.r1)}; chỉ mở sóng mới khi nến đóng phá hẳn khỏi hộp.`;
+        swingExpect = `Giá đi ngang trong Hộp SW ${this.fmtPrice(item.key, lv.swBottom)} – ${this.fmtPrice(item.key, lv.swTop)} (EMA & Supertrend chưa đồng thuận sóng). Chỉ mở sóng mới khi nến đóng phá hẳn khỏi vùng ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)}.`;
       } else if (isPullback || score < 70) {
         if (isBuyBias) {
           const confirmStep = priceNum < ema20Num
@@ -616,7 +616,7 @@ class ZaloBotManager {
       } else {
         const block0 = Array.isArray(s.blockReasons) && s.blockReasons[0] ? s.blockReasons[0] : '';
         if (isSideway) {
-          actionLine = `⏳ Hạn chế vào lệnh giữa hộp SW (dễ quét 2 đầu); chỉ canh phản ứng tại ${this.fmtPrice(item.key, lv.s1)} / ${this.fmtPrice(item.key, lv.r1)} hoặc chờ phá hộp.`;
+          actionLine = `⏸️ ĐANG SIDEWAY — KHÔNG CẦN VÀO LỆNH (đứng ngoài bảo toàn vốn, chờ phá vỡ rõ hộp ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)} có động lượng mới đánh).`;
         } else if (score >= 75) {
           actionLine = `🎯 Thiết lập đẹp (${score}/100): Ưu tiên canh ${isBuyBias ? 'MUA' : 'BÁN'} thuận xu hướng quanh EMA20 (${ema20Str}) — ${block0 || 'chờ nến đóng xác nhận'}. Tránh FOMO đuổi xa EMA!`;
         } else {
@@ -812,13 +812,23 @@ class ZaloBotManager {
     this.enqueueMessage(lines.join('\n'), `MỞ ${sig.id || sig.pair}`, { attachDisclaimer: true });
   }
 
+  fmtPipsAsGia(assetKey, pipsVal) {
+    const p = Number(pipsVal) || 0;
+    const sign = p > 0 ? '+' : (p < 0 ? '-' : '');
+    const absP = Math.abs(p);
+    const k = String(assetKey || '').toLowerCase();
+    if (k === 'btc') return `${sign}${Math.round(absP * 10).toLocaleString('en-US')} điểm BTC`;
+    if (k === 'xag') return `${sign}${(absP / 100).toFixed(2)} giá`;
+    return `${sign}${(absP / 10).toFixed(1)} giá`;
+  }
+
   notifyTradeUpdate({ event, trade, assetKey, pair, price, pnl }) {
     if (!trade) return;
     const dir = String(trade.type || '').toUpperCase();
     const headerMap = {
-      BE_LOCK: `🛡️ DỜI SL HÒA VỐN BÙ PHÍ • ${pair} ${dir}`,
-      TP1: `✅ CHẠM TP1 (DỜI SL DƯƠNG 🛡️) • ${pair} ${dir}`,
-      TP2: `🎯 CHẠM TP2 (KHÓA SL TẠI TP1) • ${pair} ${dir}`,
+      BE_LOCK: `🛡️ DỜI SL HÒA VỐN • ${pair} ${dir}`,
+      TP1: `✅ CHẠM TP1 (CHỐT 50% • KÉO SL DƯƠNG 🛡️) • ${pair} ${dir}`,
+      TP2: `🎯 CHẠM TP2 (KHÓA SL VƯỢT TP1) • ${pair} ${dir}`,
       TP3: `🏆 CHẠM TP3 (TRỌN SÓNG) • ${pair} ${dir}`,
       TP2_SL_SECURED: `🛡️ CHỐT LÃI TP2 / SL DƯƠNG • ${pair} ${dir}`,
       TP1_SL_SECURED: `🛡️ CHỐT LÃI TP1 / SL DƯƠNG • ${pair} ${dir}`,
@@ -833,7 +843,8 @@ class ZaloBotManager {
     ];
     if (pnl && Number.isFinite(Number(pnl.pips))) {
       const sign = Number(pnl.pips) >= 0 ? '+' : '';
-      lines.push(`• Kết quả: ${sign}${pnl.pips} pips (${sign}$${Number(pnl.usd || 0).toLocaleString('en-US')})`);
+      const giaTxt = this.fmtPipsAsGia(assetKey, pnl.pips);
+      lines.push(`• Kết quả: ${giaTxt} (${sign}${pnl.pips} pips)`);
     }
     this.enqueueMessage(lines.join('\n'), `${event} ${trade.id || pair}`);
   }

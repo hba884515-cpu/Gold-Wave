@@ -1166,11 +1166,12 @@ class GoldTradingApp {
 
     if (cardSw) {
       const isSW = snap.sw === 'ĐANG SW';
-      cardSw.textContent = isSW ? 'ĐANG SW ⚖️' : 'KHÔNG SW';
+      cardSw.textContent = isSW ? 'ĐANG SW ⚖️ (KHÔNG VÀO)' : 'KHÔNG SW';
       cardSw.className = isSW ? 'text-xs font-bold text-amber-400 mt-1' : 'text-xs font-bold text-slate-300 mt-1';
     }
     if (cardSwRange) {
-      cardSwRange.textContent = `Biên: $${snap.swRange}`;
+      const isSW = snap.sw === 'ĐANG SW';
+      cardSwRange.textContent = isSW ? `Đứng ngoài chờ phá hộp $${snap.swRange}` : `Biên: $${snap.swRange}`;
     }
 
     if (cardWeakening) {
@@ -1682,13 +1683,19 @@ class GoldTradingApp {
       this.renderSignalHistory();
       const isWin = statusType.startsWith('TP');
       const pair = signal.pair || 'XAU/USD';
-      const trigP = Number(triggerPrice || signal.price || 0).toFixed(2);
+      const isBtc = signal.asset === 'btc' || pair.includes('BTC');
+      const isXag = signal.asset === 'xag' || pair.includes('XAG');
+      const trigP = Number(triggerPrice || signal.price || 0).toFixed(isBtc ? 0 : 2);
+      const pips = Number(signal.pnlPips || 0);
+      const giaTxt = isBtc
+        ? `${pips >= 0 ? '+' : ''}${Math.round(pips * 10)} điểm BTC`
+        : (isXag ? `${pips >= 0 ? '+' : ''}${(pips / 100).toFixed(2)} giá` : `${pips >= 0 ? '+' : ''}${(pips / 10).toFixed(1)} giá`);
       const title = isWin
         ? `🎯 MA WAVE V8: CHỐT LỜI ${statusType} (${pair})`
         : `🛑 MA WAVE V8: CẮT LỖ (SL) (${pair})`;
       const body = isWin
-        ? `${pair} Lệnh #${signal.id} (${signal.type}) đã chạm mốc ${statusType} tại $${trigP} (+${signal.pnlPips} pips / +$${signal.pnlUsd} USD)!`
-        : `${pair} Lệnh #${signal.id} (${signal.type}) đã chạm mốc SL tại $${trigP} (-50 pips). Đóng vị thế an toàn!`;
+        ? `${pair} Lệnh #${signal.id} (${signal.type}) đã chạm ${statusType} tại $${trigP} (${giaTxt} / ${pips >= 0 ? '+' : ''}${pips} pips)!`
+        : `${pair} Lệnh #${signal.id} (${signal.type}) đã chạm SL tại $${trigP} (${giaTxt} / ${pips} pips). Thoát lệnh bảo toàn vốn!`;
 
       if (typeof window.sendNativePushNotification === 'function') {
         window.sendNativePushNotification(title, { body, playSound: false });
@@ -2068,10 +2075,16 @@ class GoldTradingApp {
     const isTp2 = statusType === 'TP2';
     const isTp1 = statusType === 'TP1';
 
-    const pnlPips = signal.pnlPips || (isTp3 ? 300 : isTp2 ? 200 : isTp1 ? 100 : -50);
-    const pnlUsd = signal.pnlUsd || (isTp3 ? 3000 : isTp2 ? 2000 : isTp1 ? 1000 : -500);
+    const pnlPips = Number(signal.pnlPips || (isTp3 ? 135 : isTp2 ? 105 : isTp1 ? 70 : -60));
     const pair = signal.pair || 'XAU/USD';
-    const trigP = Number(triggerPrice || signal.price || 0).toFixed(2);
+    const isBtc = signal.asset === 'btc' || pair.includes('BTC');
+    const isXag = signal.asset === 'xag' || pair.includes('XAG');
+    const trigP = Number(triggerPrice || signal.price || 0).toFixed(isBtc ? 0 : 2);
+    const giaSign = pnlPips > 0 ? '+' : (pnlPips < 0 ? '-' : '');
+    const absP = Math.abs(pnlPips);
+    const giaTxt = isBtc
+      ? `${giaSign}${Math.round(absP * 10).toLocaleString('en-US')} điểm BTC`
+      : (isXag ? `${giaSign}${(absP / 100).toFixed(2)} giá` : `${giaSign}${(absP / 10).toFixed(1)} giá`);
 
     const toast = document.createElement('div');
     toast.className = `toast-enter p-4 rounded-2xl shadow-2xl border backdrop-blur-xl max-w-sm transition-all duration-300 relative overflow-hidden ${
@@ -2081,19 +2094,19 @@ class GoldTradingApp {
     }`;
 
     const badgeTitle = isTp3
-      ? '🎉 CHỐT LỜI TRỌN SÓNG TP3 (+30 GIÁ 🎯)'
+      ? '🎉 CHỐT LỜI TRỌN SÓNG TP3 🎯'
       : isTp2
-      ? '🎯 CHỐT LỜI TP2 (+20 GIÁ)'
+      ? '🎯 ĐẠT TP2 (KHÓA SL VƯỢT TP1)'
       : isTp1
-      ? '🎯 CHỐT LỜI TP1 (+10 GIÁ)'
-      : '🛑 CẮT LỖ AN TOÀN (SL -5 GIÁ)';
+      ? '🎯 ĐẠT TP1 (CHỐT 50% • KÉO SL DƯƠNG)'
+      : '🛑 CẮT LỖ AN TOÀN (SL)';
 
     const actionAdvice = isTp3
-      ? '🏆 Đạt trọn vẹn cả 3 mốc TP! Chốt lời tối đa thành công trọn sóng.'
+      ? '🏆 Đạt trọn vẹn cả 3 mốc TP! Hoàn tất trọn sóng.'
       : isTp2
-      ? '🚀 Đạt mốc TP2! Khuyến nghị chốt 70% khối lượng, dời SL về TP1 để gồng tiếp TP3.'
+      ? '🚀 Đạt mốc TP2! Nâng SL Dương vượt TP1 gồng tiếp TP3.'
       : isTp1
-      ? '⚡ Đạt mốc TP1! Hệ thống khuyến nghị dời SL về Hòa Vốn để bảo vệ vốn tuyệt đối.'
+      ? '⚡ Đạt TP1! Chốt 50% bảo toàn lãi, 50% còn lại kéo SL Dương gồng lên TP2.'
       : '⚠️ Lệnh chạm SL bảo vệ. Ngừng theo dõi để bảo toàn vốn an toàn.';
 
     toast.innerHTML = `
@@ -2115,7 +2128,7 @@ class GoldTradingApp {
           </p>
           <div class="flex items-center gap-2 mt-1.5 font-mono text-xs">
             <span class="px-2 py-0.5 rounded font-bold ${isWin ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
-              ${isWin ? '+' : ''}${pnlPips} pips (${isWin ? '+' : ''}$${Math.abs(pnlUsd).toLocaleString('en-US')} USD)
+              ${giaTxt} (${pnlPips >= 0 ? '+' : ''}${pnlPips} pips)
             </span>
           </div>
           <p class="text-[10px] text-slate-300 mt-2 p-1.5 rounded bg-slate-950/80 border border-slate-800">
@@ -2304,8 +2317,7 @@ class GoldTradingApp {
     const lossCount = signals.filter(s => (s.status && s.status.includes('CẮT LỖ')) || (s.pnlPips && s.pnlPips < 0)).length;
     const winRate = totalSignals > 0 ? Math.round((winCount / totalSignals) * 100) : 0;
 
-    const totalPips = signals.reduce((sum, s) => sum + (s.pnlPips || 0), 0);
-    const totalUsd = signals.reduce((sum, s) => sum + (s.pnlUsd || 0), 0);
+    const totalPips = signals.reduce((sum, s) => sum + Number(s.pnlPips || 0), 0);
 
     // Update KPI Elements in DOM
     const kpiTotal = document.getElementById('kpi-total-signals');
@@ -2326,43 +2338,72 @@ class GoldTradingApp {
     if (kpiLoss) kpiLoss.textContent = lossCount;
     if (kpiWinRate) kpiWinRate.textContent = `${winRate}%`;
 
-    // Tính tổng lợi nhuận quy đổi theo GIÁ:
-    // - Với Vàng (XAU): 10 pips = 1.0 giá (ví dụ: +515 pips = +51.5 giá)
-    // - Với Bạc (XAG): 100 pips = 1.0 giá (ví dụ: +80 pips = +0.8 giá)
-    // - Với Bitcoin (BTC): 1 pt = 1 giá ($ USD)
-    let totalGia = 0;
+    // Quy chuẩn thống nhất theo từng cơn sóng (KHÔNG dùng USD):
+    // - Vàng (XAU): 10 pips = 1.0 giá
+    // - Bạc (XAG): 100 pips = 1.0 giá (10 pips = 0.10 giá)
+    // - Bitcoin (BTC): 10 pips = 100 điểm BTC (khi cộng gộp 3 mã quy theo thang chuẩn 10 pips = 1.0 đơn vị sóng để không lệch đơn vị!)
+    let totalWaveUnits = 0;
+    let xauGia = 0;
+    let xagGia = 0;
+    let btcPts = 0;
     signals.forEach(s => {
       const p = Number(s.pnlPips || 0);
       if (s.asset === 'btc') {
-        totalGia += p;
+        totalWaveUnits += (p / 10);
+        btcPts += (p * 10);
       } else if (s.asset === 'xag') {
-        totalGia += (p / 100);
+        totalWaveUnits += (p / 10); // 10 pips Bạc = 1 đơn vị chuẩn khi cộng tổng 3 mã
+        xagGia += (p / 100);
       } else {
-        totalGia += (p / 10);
+        totalWaveUnits += (p / 10);
+        xauGia += (p / 10);
       }
     });
 
     const isOnlyBtc = assetFilter === 'BTC';
-    const sign = totalGia > 0 ? '+' : '';
-    const formattedGia = isOnlyBtc 
-      ? Math.round(totalGia).toLocaleString('en-US') 
-      : (Math.abs(totalGia) >= 100 ? totalGia.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : totalGia.toFixed(1));
-    const unitLabel = isOnlyBtc ? 'pts' : 'giá';
+    const isOnlyXag = assetFilter === 'XAG';
+    const isOnlyXau = assetFilter === 'XAU';
+
+    const fmtS = (v, dec) => `${v > 0 ? '+' : (v < 0 ? '-' : '')}${Math.abs(v).toFixed(dec)}`;
+    const fmtInt = (v) => `${v > 0 ? '+' : (v < 0 ? '-' : '')}${Math.round(Math.abs(v)).toLocaleString('en-US')}`;
+
+    let mainText = '';
+    let subText = '';
+    let isPositiveNet = totalPips >= 0;
+
+    if (isOnlyBtc) {
+      mainText = `${fmtInt(btcPts)} điểm BTC`;
+      subText = `${totalPips > 0 ? '+' : ''}${totalPips} pips`;
+      isPositiveNet = btcPts >= 0;
+    } else if (isOnlyXag) {
+      mainText = `${fmtS(xagGia, 2)} giá`;
+      subText = `${totalPips > 0 ? '+' : ''}${totalPips} pips`;
+      isPositiveNet = xagGia >= 0;
+    } else if (isOnlyXau) {
+      mainText = `${fmtS(xauGia, 1)} giá`;
+      subText = `${totalPips > 0 ? '+' : ''}${totalPips} pips`;
+      isPositiveNet = xauGia >= 0;
+    } else {
+      const waveFmt = Math.abs(totalWaveUnits) >= 100
+        ? `${totalWaveUnits > 0 ? '+' : (totalWaveUnits < 0 ? '-' : '')}${Math.abs(totalWaveUnits).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+        : fmtS(totalWaveUnits, 1);
+      mainText = `${waveFmt} giá (${totalPips > 0 ? '+' : ''}${totalPips}p)`;
+      subText = `Vàng ${fmtS(xauGia, 1)} • BTC ${fmtInt(btcPts)}đ • Bạc ${fmtS(xagGia, 2)}`;
+    }
 
     if (kpiNetPips) {
-      kpiNetPips.textContent = `${sign}${formattedGia} ${unitLabel}`;
-      kpiNetPips.className = `text-sm font-black ${totalGia >= 0 ? 'text-yellow-300' : 'text-rose-400'}`;
+      kpiNetPips.textContent = mainText;
+      kpiNetPips.className = `text-sm font-black ${isPositiveNet ? 'text-yellow-300' : 'text-rose-400'}`;
     }
     if (kpiNetUsd) {
-      const signUsd = totalUsd > 0 ? '+' : '';
-      kpiNetUsd.textContent = `${signUsd}$${totalUsd.toLocaleString('en-US')} USD`;
-      kpiNetUsd.className = `text-xs font-bold ${totalUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      kpiNetUsd.textContent = subText;
+      kpiNetUsd.className = `text-[11px] font-bold ${isPositiveNet ? 'text-emerald-400' : 'text-rose-400'}`;
     }
 
-    // Cập nhật mini badge và số lượng lệnh
+    // Cập nhật mini badge và số lượng lệnh (chỉ hiện Giá/Pips, không hiện USD)
     const kpiMiniBadge = document.getElementById('kpi-mini-badge');
     if (kpiMiniBadge) {
-      kpiMiniBadge.textContent = `Win: ${winRate}% • ${sign}${formattedGia} ${unitLabel} ($${(totalUsd || 0).toLocaleString('en-US')} USD)`;
+      kpiMiniBadge.textContent = `Win: ${winRate}% • ${mainText}`;
     }
     const orderCountBadge = document.getElementById('hist-order-count-badge');
     if (orderCountBadge) {
@@ -2431,12 +2472,13 @@ class GoldTradingApp {
           ? '<span class="px-2 py-0.5 rounded text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">🥈 BẠC</span>'
           : '<span class="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">🪙 VÀNG</span>';
 
-        const pnlColor = sig.pnlPips > 0 ? 'text-emerald-400' : sig.pnlPips < 0 ? 'text-rose-400' : 'text-slate-400';
-        const pnlSign = sig.pnlPips > 0 ? '+' : '';
-        const giaPnl = isBtc 
-          ? sig.pnlPips 
-          : (isXag ? +(sig.pnlPips / 100).toFixed(2) : +(sig.pnlPips / 10).toFixed(1));
-        const unit = isBtc ? 'pts' : 'giá';
+        const pNum = Number(sig.pnlPips || 0);
+        const pnlColor = pNum > 0 ? 'text-emerald-400' : pNum < 0 ? 'text-rose-400' : 'text-slate-400';
+        const pnlSign = pNum > 0 ? '+' : '';
+        const giaPnl = isBtc
+          ? Math.round(pNum * 10).toLocaleString('en-US')
+          : (isXag ? (pNum / 100).toFixed(2) : (pNum / 10).toFixed(1));
+        const unit = isBtc ? 'điểm BTC' : 'giá';
         const isRunning = sig.status && sig.status.includes('ĐANG CHẠY');
 
         return `
@@ -2460,7 +2502,7 @@ class GoldTradingApp {
             <td class="py-3 px-3">${formatTpBadge(sig.hitTp2, sig.tp2, isBtc)}</td>
             <td class="py-3 px-3">${formatTpBadge(sig.hitTp3, sig.tp3, isBtc)}</td>
             <td class="py-3 px-3 font-bold ${pnlColor}">
-              ${isRunning ? '--' : `${pnlSign}${giaPnl} ${unit} ($${(sig.pnlUsd || 0).toLocaleString('en-US')})`}
+              ${isRunning ? '--' : `${pnlSign}${giaPnl} ${unit} (${pnlSign}${pNum}p)`}
             </td>
             <td class="py-3 px-3 font-sans">
               <span class="text-[11px] font-semibold text-slate-200">${sig.status}</span>
@@ -2501,12 +2543,13 @@ class GoldTradingApp {
           ? '<span class="px-2 py-0.5 rounded text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">🥈 BẠC (XAG/USD)</span>'
           : '<span class="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">🪙 VÀNG (XAU/USD)</span>';
 
-        const pnlColor = sig.pnlPips > 0 ? 'text-emerald-400' : sig.pnlPips < 0 ? 'text-rose-400' : 'text-slate-400';
-        const pnlSign = sig.pnlPips > 0 ? '+' : '';
+        const pNum = Number(sig.pnlPips || 0);
+        const pnlColor = pNum > 0 ? 'text-emerald-400' : pNum < 0 ? 'text-rose-400' : 'text-slate-400';
+        const pnlSign = pNum > 0 ? '+' : '';
         const giaPnl = isBtc 
-          ? sig.pnlPips 
-          : (isXag ? +(sig.pnlPips / 100).toFixed(2) : +(sig.pnlPips / 10).toFixed(1));
-        const unit = isBtc ? 'pts' : 'giá';
+          ? Math.round(pNum * 10).toLocaleString('en-US')
+          : (isXag ? (pNum / 100).toFixed(2) : (pNum / 10).toFixed(1));
+        const unit = isBtc ? 'điểm BTC' : 'giá';
         const isRunning = sig.status && sig.status.includes('ĐANG CHẠY');
 
         return `
@@ -2552,7 +2595,7 @@ class GoldTradingApp {
               </div>
               <div class="flex items-center gap-2">
                 <span class="font-mono font-black ${pnlColor}">
-                  ${isRunning ? '⏳ Đang chạy' : `${pnlSign}${giaPnl} ${unit} ($${(sig.pnlUsd || 0).toLocaleString('en-US')})`}
+                  ${isRunning ? '⏳ Đang chạy' : `${pnlSign}${giaPnl} ${unit} (${pnlSign}${pNum}p)`}
                 </span>
                 <span class="text-[11px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
                   ${sig.status}
@@ -3879,20 +3922,31 @@ class GoldTradingApp {
       return;
     }
 
-    const headers = ['Mã Lệnh', 'Thời Gian', 'Loại Lệnh', 'Giá Vào', 'SL (5.0)', 'TP1 (+10)', 'TP2 (+20)', 'TP3 (+30)', 'Lợi Nhuận (Pips)', 'Lợi Nhuận (USD)', 'Trạng Thái'];
-    const rows = signals.map(s => [
-      s.id,
-      s.time,
-      s.type === 'BUY' ? 'BUY ENTRY' : 'SELL ENTRY',
-      s.price,
-      s.sl,
-      s.tp1,
-      s.tp2,
-      s.tp3,
-      s.pnlPips,
-      s.pnlUsd,
-      `"${s.status}"`
-    ]);
+    const headers = ['Mã Lệnh', 'Mã Tài Sản', 'Thời Gian', 'Loại Lệnh', 'Giá Vào', 'SL', 'TP1', 'TP2', 'TP3', 'Lợi Nhuận (Pips)', 'Lợi Nhuận (Giá/Điểm)', 'Trạng Thái'];
+    const rows = signals.map(s => {
+      const pNum = Number(s.pnlPips || 0);
+      const sign = pNum > 0 ? '+' : '';
+      const assetCode = (s.asset || 'xau').toUpperCase();
+      const waveStr = s.asset === 'btc'
+        ? `${sign}${Math.round(pNum * 10)} điểm BTC`
+        : s.asset === 'xag'
+          ? `${sign}${(pNum / 100).toFixed(2)} giá`
+          : `${sign}${(pNum / 10).toFixed(1)} giá`;
+      return [
+        s.id,
+        assetCode,
+        s.time,
+        s.type === 'BUY' ? 'BUY ENTRY' : 'SELL ENTRY',
+        s.price,
+        s.sl,
+        s.tp1,
+        s.tp2,
+        s.tp3,
+        pNum,
+        `"${waveStr}"`,
+        `"${s.status}"`
+      ];
+    });
 
     const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
