@@ -237,13 +237,13 @@
           defaultAtr: 280,
           minD: 0.30,
           minBoxWidth: 700,
-          minSl: isAsianSession ? 500 : 600,
-          maxSl: isAsianSession ? 750 : 850,
-          defaultSl: isAsianSession ? 600 : 700,
-          minTp1: isAsianSession ? 750 : 880,
-          maxTp1: isAsianSession ? 980 : 1120,
-          minTp2: isAsianSession ? 1500 : 1750,
-          minTp3: isAsianSession ? 2400 : 2700,
+          minSl: isAsianSession ? 450 : 520,
+          maxSl: isAsianSession ? 650 : 720,
+          defaultSl: isAsianSession ? 550 : 600,
+          minTp1: isAsianSession ? 600 : 680,
+          maxTp1: isAsianSession ? 750 : 850,
+          minTp2: isAsianSession ? 1250 : 1400,
+          minTp3: isAsianSession ? 2000 : 2200,
           maxStretchAtr: isAsianSession ? 1.45 : 1.60,
           session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
           waveType: 'SCALP'
@@ -255,13 +255,13 @@
         defaultAtr: 280,
         minD: 0.35,
         minBoxWidth: 1100,
-        minSl: isAsianSession ? 600 : 680,
-        maxSl: isAsianSession ? 850 : 950,
-        defaultSl: isAsianSession ? 700 : 800,
-        minTp1: isAsianSession ? 900 : 1000,
-        maxTp1: isAsianSession ? 1100 : 1150,
-        minTp2: isAsianSession ? 1800 : 2050,
-        minTp3: isAsianSession ? 2800 : 3100,
+        minSl: isAsianSession ? 520 : 580,
+        maxSl: isAsianSession ? 720 : 800,
+        defaultSl: isAsianSession ? 600 : 680,
+        minTp1: isAsianSession ? 650 : 720,
+        maxTp1: isAsianSession ? 820 : 900,
+        minTp2: isAsianSession ? 1400 : 1600,
+        minTp3: isAsianSession ? 2200 : 2500,
         maxStretchAtr: isAsianSession ? 1.45 : 1.60,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'TREND'
@@ -275,13 +275,13 @@
           defaultAtr: 0.24,
           minD: 0.28,
           minBoxWidth: 0.55,
-          minSl: isAsianSession ? 0.38 : 0.45,
-          maxSl: isAsianSession ? 0.60 : 0.65,
-          defaultSl: isAsianSession ? 0.45 : 0.52,
-          minTp1: isAsianSession ? 0.55 : 0.65,
-          maxTp1: isAsianSession ? 0.72 : 0.80,
-          minTp2: isAsianSession ? 1.10 : 1.30,
-          minTp3: isAsianSession ? 1.80 : 2.00,
+          minSl: isAsianSession ? 0.34 : 0.38,
+          maxSl: isAsianSession ? 0.50 : 0.56,
+          defaultSl: isAsianSession ? 0.40 : 0.46,
+          minTp1: isAsianSession ? 0.50 : 0.55,
+          maxTp1: isAsianSession ? 0.62 : 0.68,
+          minTp2: isAsianSession ? 1.00 : 1.15,
+          minTp3: isAsianSession ? 1.60 : 1.80,
           maxStretchAtr: isAsianSession ? 1.45 : 1.60,
           session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
           waveType: 'SCALP'
@@ -293,13 +293,13 @@
         defaultAtr: 0.24,
         minD: 0.34,
         minBoxWidth: 0.95,
-        minSl: isAsianSession ? 0.45 : 0.50,
-        maxSl: isAsianSession ? 0.68 : 0.75,
-        defaultSl: isAsianSession ? 0.55 : 0.62,
-        minTp1: isAsianSession ? 0.65 : 0.75,
-        maxTp1: isAsianSession ? 0.80 : 0.85,
-        minTp2: isAsianSession ? 1.30 : 1.45,
-        minTp3: isAsianSession ? 2.15 : 2.25,
+        minSl: isAsianSession ? 0.38 : 0.42,
+        maxSl: isAsianSession ? 0.56 : 0.62,
+        defaultSl: isAsianSession ? 0.45 : 0.52,
+        minTp1: isAsianSession ? 0.55 : 0.60,
+        maxTp1: isAsianSession ? 0.68 : 0.75,
+        minTp2: isAsianSession ? 1.15 : 1.25,
+        minTp3: isAsianSession ? 1.85 : 2.00,
         maxStretchAtr: isAsianSession ? 1.45 : 1.60,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'TREND'
@@ -314,13 +314,13 @@
         defaultAtr: 7.5,
         minD: 0.30,
         minBoxWidth: 7.5,
-        minSl: isAsianSession ? 5.0 : 5.5,
-        maxSl: isAsianSession ? 7.0 : 7.5,
-        defaultSl: isAsianSession ? 5.5 : 6.5,
-        minTp1: isAsianSession ? 7.0 : 8.0,
-        maxTp1: isAsianSession ? 8.8 : 9.6,
-        minTp2: isAsianSession ? 14.0 : 16.0,
-        minTp3: isAsianSession ? 22.0 : 26.0,
+        minSl: isAsianSession ? 4.5 : 5.0,
+        maxSl: isAsianSession ? 6.5 : 7.0,
+        defaultSl: isAsianSession ? 5.2 : 5.8,
+        minTp1: isAsianSession ? 6.5 : 7.0,
+        maxTp1: isAsianSession ? 7.5 : 8.0,
+        minTp2: isAsianSession ? 13.0 : 14.0,
+        minTp3: isAsianSession ? 20.0 : 22.0,
         maxStretchAtr: isAsianSession ? 1.45 : 1.60,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'SCALP'
@@ -332,13 +332,13 @@
       defaultAtr: 7.5,
       minD: 0.36,
       minBoxWidth: 13.0,
-      minSl: isAsianSession ? 5.5 : 6.0,
-      maxSl: isAsianSession ? 8.0 : 8.5,
-      defaultSl: isAsianSession ? 6.5 : 7.5,
-      minTp1: isAsianSession ? 8.0 : 9.0,
-      maxTp1: isAsianSession ? 9.8 : 10.5,
-      minTp2: isAsianSession ? 16.0 : 17.5,
-      minTp3: isAsianSession ? 25.0 : 28.0,
+      minSl: isAsianSession ? 5.0 : 5.5,
+      maxSl: isAsianSession ? 7.0 : 7.5,
+      defaultSl: isAsianSession ? 6.0 : 6.5,
+      minTp1: isAsianSession ? 7.0 : 7.2,
+      maxTp1: isAsianSession ? 7.8 : 8.5,
+      minTp2: isAsianSession ? 14.0 : 15.0,
+      minTp3: isAsianSession ? 22.0 : 24.0,
       maxStretchAtr: isAsianSession ? 1.45 : 1.60,
       session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
       waveType: 'TREND'
@@ -729,7 +729,7 @@
       marketStateLabel = 'CHOP (Nhiễu — WAIT)';
     } else if (isSideway && !isBreakoutUp && !isBreakoutDown) {
       marketState = 'SIDEWAY';
-      marketStateLabel = 'SIDEWAY (Quan sát 2 biên)';
+      marketStateLabel = 'SIDEWAY (Đi ngang — Không cần vào lệnh)';
     } else if (ema20 > ema50) {
       if (recentTouchEma50Buy && ema50Slope1 > 0 && (!structure.lastSwingLow || bar.close >= structure.lastSwingLow)) {
         marketState = 'PULLBACK';
@@ -771,42 +771,13 @@
       marketStateLabel = `${marketState} (Dãn xa EMA20 — Chờ hồi)`;
     }
 
-    // Kiểm tra Đảo chiều 2 biên trong hộp Sideway đủ rộng (Mục 6: Không đánh giữa hộp!)
+    // Hạn chế tuyệt đối đánh Sideway: không tự động vào lệnh khi giá đi ngang trong hộp SW (chờ phá vỡ rõ động lượng sóng)
     const dec = assetCfg.decimals;
-    const minValidBox = Math.max(atr * 2.2, assetCfg.minBoxWidth);
-    let rangeReversal = null;
-    if (assetCfg.waveType !== 'SCALP' && isSideway && !isChop && chopSigns <= 1 && !isBreakoutUp && !isBreakoutDown && swRange >= minValidBox) {
-      const body = Math.abs(bar.close - bar.open);
-      const lowerWick = Math.min(bar.open, bar.close) - bar.low;
-      const upperWick = bar.high - Math.max(bar.open, bar.close);
-      const nearBottom = bar.low <= swBottom + swRange * 0.22 && livePrice <= swBottom + swRange * 0.35 && bar.close > swBottom;
-      const nearTop = bar.high >= swTop - swRange * 0.22 && livePrice >= swTop - swRange * 0.35 && bar.close < swTop;
-
-      if (nearBottom && bar.close > bar.open && (lowerWick >= body * 0.5 || body >= atr * 0.3) && livePrice > bar.open && livePrice >= bar.close - atr * 0.10) {
-        const mtfBuy = evaluateMTFAlignment('BUY', options.mtfContext, livePrice);
-        const h1Dir = mtfBuy.tfs && mtfBuy.tfs.h1 ? mtfBuy.tfs.h1.dir : 'NEUTRAL';
-        if (!mtfBuy.conflict && h1Dir !== 'BEAR' && (!mtfBuy.tfs || !mtfBuy.tfs.m5 || mtfBuy.tfs.m5.dir !== 'BEAR')) {
-          rangeReversal = { direction: 'BUY', edge: swBottom, target: swBottom + swRange * 0.75 };
-        }
-      } else if (nearTop && bar.close < bar.open && (upperWick >= body * 0.5 || body >= atr * 0.3) && livePrice < bar.open && livePrice <= bar.close + atr * 0.10) {
-        const mtfSell = evaluateMTFAlignment('SELL', options.mtfContext, livePrice);
-        const h1Dir = mtfSell.tfs && mtfSell.tfs.h1 ? mtfSell.tfs.h1.dir : 'NEUTRAL';
-        if (!mtfSell.conflict && h1Dir !== 'BULL' && (!mtfSell.tfs || !mtfSell.tfs.m5 || mtfSell.tfs.m5.dir !== 'BULL')) {
-          rangeReversal = { direction: 'SELL', edge: swTop, target: swTop - swRange * 0.75 };
-        }
-      }
-    }
+    const rangeReversal = null;
 
     const newsGuard = options.newsGuard && options.newsGuard.active ? options.newsGuard : null;
-    const activeDirection = rangeReversal ? rangeReversal.direction : best.direction;
+    const activeDirection = best.direction;
     const dirIsBuy = activeDirection === 'BUY';
-
-    if (rangeReversal) {
-      finalScore = 82;
-      signalQualityState = 'CONFIRMED';
-      marketState = 'SIDEWAY';
-      marketStateLabel = `SIDEWAY (Đảo chiều biên ${dirIsBuy ? 'dưới' : 'trên'} [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}])`;
-    }
 
     // Kiểm tra điều kiện phát tín hiệu vào lệnh (Chỉ bắn khi CONFIRMED >= 75 và vượt qua mọi chốt an toàn)
     const invalidationBroken = dirIsBuy
@@ -889,8 +860,8 @@
       slPrice = +(livePrice - sign * clampedSlDist).toFixed(dec);
       invalidationPrice = +(structAnchor).toFixed(dec);
 
-      // R:R tối thiểu >= 1.25:1 ngay ở TP1, TP2 ~2.0x TP1, TP3 ~3.0x TP1 (giữ đúng tầm sóng khớp thực tế)
-      const tp1Dist = Math.min(assetCfg.maxTp1 || assetCfg.minTp1 * 1.35, Math.max(assetCfg.minTp1, clampedSlDist * 1.25));
+      // Tối ưu tỷ lệ Win TP1 (~7.0-8.5 giá Vàng): TP1 ~1.15x SL, TP2 ~2.0x TP1, TP3 ~3.0x TP1
+      const tp1Dist = Math.min(assetCfg.maxTp1 || assetCfg.minTp1 * 1.25, Math.max(assetCfg.minTp1, clampedSlDist * 1.15));
       const tp2Dist = Math.max(assetCfg.minTp2, tp1Dist * 1.95);
       const tp3Dist = Math.max(assetCfg.minTp3, tp1Dist * 2.95);
       tp1Price = +(livePrice + sign * tp1Dist).toFixed(dec);
@@ -899,7 +870,7 @@
     }
 
     // Chỉ chặn nếu giá bỏ quá xa ngay cả EMA20 (> 1.45x maxSl) và vượt maxStretchAtr
-    const slTooWide = !rangeReversal && (ema50AnchorDist > assetCfg.maxSl * 1.45) && (stretchATR > 1.15);
+    const slTooWide = (ema50AnchorDist > assetCfg.maxSl * 1.45) && (stretchATR > 1.15);
 
     const trendEmitOK =
       !isChop &&
@@ -919,7 +890,7 @@
       structureValid &&
       !mtfM5Opposing;
 
-    const shouldEmit = !newsGuard && (trendEmitOK || !!rangeReversal);
+    const shouldEmit = !newsGuard && trendEmitOK;
 
     if (newsGuard) {
       signalQualityState = 'WAIT';
@@ -927,8 +898,8 @@
 
     const blockReasons = [];
     if (newsGuard) blockReasons.push(`🛡️ Khóa an toàn quanh Tin Đỏ (±15p): ${newsGuard.eventTitle} lúc ${newsGuard.timeStr}`);
-    if (isChop) blockReasons.push(`Thị trường nhiễu CHOP (${chopSigns}/5 dấu hiệu, D=${dRatio})`);
-    if (isSideway && !isBreakoutUp && !isBreakoutDown && !rangeReversal) blockReasons.push(`Đang Sideway biên [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}] (Chờ chạm biên rõ hoặc Breakout)`);
+    if (isChop) blockReasons.push(`⏸️ Thị trường nhiễu CHOP (${chopSigns}/5 dấu hiệu, D=${dRatio}) — Không cần vào lệnh`);
+    if (isSideway && !isBreakoutUp && !isBreakoutDown) blockReasons.push(`⏸️ Đang Sideway hộp [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}] — Không cần vào lệnh, chờ phá vỡ rõ động lượng sóng`);
     if (!rsiFilterOK) blockReasons.push(`RSI ${dirIsBuy ? 'Quá mua' : 'Quá bán'} (${rsi}) -> Chặn ${dirIsBuy ? 'mua đuổi đỉnh' : 'bán đuổi đáy cản'}`);
     if (!supertrendOK && stClosed) blockReasons.push(`Supertrend(10,3) đang ${stClosed.dir === 1 ? 'Xanh TĂNG' : 'Đỏ GIẢM'} ($${stClosed.value.toFixed(dec)}) — chưa đồng thuận ${activeDirection} cùng EMA`);
     if (slTooWide) blockReasons.push(`Giá cách EMA20 quá xa (${ema50AnchorDist.toFixed(dec)} > trần SL ${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
