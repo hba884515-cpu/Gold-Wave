@@ -389,12 +389,14 @@
 
     // Kiểm tra xung đột đa khung (Section 10): H1 ngược hướng với M30 & M15
     const h1Opposing = h1.dir === opposite;
+    const h1WeakOpposing = (direction === 'SELL' && h1.dir === 'WEAK_BULL') || (direction === 'BUY' && h1.dir === 'WEAK_BEAR');
     const conflict = h1Opposing && (m30.dir === target || m15.dir === target);
 
     let score = 0;
     if (aligned === 4) score = 10;
-    else if (aligned === 3 && !h1Opposing) score = 9;
-    else if (aligned >= 2 && !h1Opposing) score = 7;
+    else if (aligned === 3 && !h1Opposing && !h1WeakOpposing) score = 9;
+    else if (aligned === 3 && h1WeakOpposing) score = 5;
+    else if (aligned >= 2 && !h1Opposing && !h1WeakOpposing) score = 7;
     else if (conflict) score = 2; // Cảnh báo xung đột H1
     else if (aligned >= 1 && !h1Opposing) score = 4;
     else score = 0;
@@ -406,6 +408,8 @@
       score,
       alignedCount: aligned,
       conflict,
+      h1Opposing,
+      h1WeakOpposing,
       summary,
       tfs: { h1, m30, m15, m5 }
     };
@@ -790,7 +794,9 @@
       ? true
       : (dirIsBuy ? (livePrice >= activeGuardEma - atr * 0.05) : (livePrice <= activeGuardEma + atr * 0.05));
 
-    const dRatioOK = rangeReversal ? true : (dRatio >= assetCfg.minD);
+    const isAsianSession = assetCfg.session === 'ASIAN';
+    const effectiveMinD = +(assetCfg.minD + (isAsianSession ? 0.08 : 0)).toFixed(2);
+    const dRatioOK = rangeReversal ? true : (dRatio >= effectiveMinD);
 
     // Bắt buộc cấu trúc sóng đúng chiều xu hướng (HH/HL hoặc BOS_BULL cho BUY; LH/LL hoặc BOS_BEAR cho SELL)
     // Loại bỏ việc cho phép vào lệnh khi cấu trúc MIXED dễ dính đỉnh/đáy đảo chiều
@@ -802,6 +808,13 @@
     const mtfM5Opposing = dirIsBuy
       ? (best.mtf && best.mtf.tfs && best.mtf.tfs.m5 && best.mtf.tfs.m5.dir === 'BEAR')
       : (best.mtf && best.mtf.tfs && best.mtf.tfs.m5 && best.mtf.tfs.m5.dir === 'BULL');
+
+    // Chặn vào SÓNG LỚN (TREND) hoặc phiên Á khi khung H1 vẫn có EMA20/50 nằm ngược hướng (WEAK_BULL / WEAK_BEAR)
+    const h1EmaNotAligned = Boolean(
+      best.mtf &&
+      (best.mtf.h1WeakOpposing || best.mtf.h1Opposing) &&
+      (assetCfg.waveType === 'TREND' || isAsianSession)
+    );
 
     const rsiFilterOK = dirIsBuy ? !isRsiOverbought : !isRsiOversold;
 
@@ -820,7 +833,9 @@
       else if (finalScore >= 75) signalQualityState = 'CONFIRMED';
     }
 
-    const minEmitScore = assetCfg.waveType === 'SCALP' ? 84 : 82;
+    const minEmitScore = isAsianSession
+      ? (assetCfg.waveType === 'SCALP' ? 90 : 88)
+      : (assetCfg.waveType === 'SCALP' ? 84 : 82);
 
     // Tính trước khoảng SL cấu trúc gọn quanh vùng hồi EMA50 / đáy-đỉnh cục bộ 6 nến gần nhất
     let slPrice, tp1Price, tp2Price, tp3Price, invalidationPrice;
@@ -860,8 +875,8 @@
       slPrice = +(livePrice - sign * clampedSlDist).toFixed(dec);
       invalidationPrice = +(structAnchor).toFixed(dec);
 
-      // Tối ưu tỷ lệ Win TP1 (~7.0-8.5 giá Vàng): TP1 ~1.15x SL, TP2 ~2.0x TP1, TP3 ~3.0x TP1
-      const tp1Dist = Math.min(assetCfg.maxTp1 || assetCfg.minTp1 * 1.25, Math.max(assetCfg.minTp1, clampedSlDist * 1.15));
+      // Cân đối R:R (>= 1:1.25) & tối ưu tỷ lệ Win TP1 (~7.2-8.5 giá Vàng): TP1 ~1.25x SL, TP2 ~2.0x TP1, TP3 ~3.0x TP1
+      const tp1Dist = Math.min(assetCfg.maxTp1 || assetCfg.minTp1 * 1.25, Math.max(assetCfg.minTp1, clampedSlDist * 1.25));
       const tp2Dist = Math.max(assetCfg.minTp2, tp1Dist * 1.95);
       const tp3Dist = Math.max(assetCfg.minTp3, tp1Dist * 2.95);
       tp1Price = +(livePrice + sign * tp1Dist).toFixed(dec);
@@ -869,22 +884,37 @@
       tp3Price = +(livePrice + sign * tp3Dist).toFixed(dec);
     }
 
-    // Chỉ chặn nếu giá bỏ quá xa ngay cả EMA20 (> 1.45x maxSl) và vượt maxStretchAtr
-    const slTooWide = (ema50AnchorDist > assetCfg.maxSl * 1.45) && (stretchATR > 1.15);
+    // Chặn tuyệt đối nếu khoảng SL cấu trúc thực tế vượt xa trần SL an toàn (>1.25x maxSl -> cắt cụt SL sẽ bị râu quét!)
+    // hoặc giá bỏ quá xa ngay cả EMA20 (> 1.45x maxSl) và vượt maxStretchAtr
+    const slStructTooWide = !rangeReversal && (rawSlDist > assetCfg.maxSl * 1.25);
+    const slTooWide = slStructTooWide || ((ema50AnchorDist > assetCfg.maxSl * 1.45) && (stretchATR > 1.15));
+
+    // Chống đu đỉnh/đáy tại điểm vào: nếu không phải nến phá hộp Sideway, giá phải bám gần EMA20 (<= 1.05x ATR Á / 1.15x Âu-Mỹ)
+    const entryStretchCap = isAsianSession ? 1.05 : 1.15;
+    const entryTooFarFromEma = !rangeReversal && !isBreakoutUp && !isBreakoutDown && (stretchATR > entryStretchCap);
+
+    // Nến đóng cửa xác nhận lực đẩy/từ chối đúng chiều BUY/SELL (không vào khi nến vừa đóng đi ngược)
+    const barRange = Math.max(1e-9, Number(bar.high) - Number(bar.low));
+    const candleDirConfirm = dirIsBuy
+      ? (bar.close > bar.open || (bar.close - bar.low) / barRange >= 0.55)
+      : (bar.close < bar.open || (bar.high - bar.close) / barRange >= 0.55);
 
     const trendEmitOK =
       !isChop &&
       (!isSideway || isBreakoutUp || isBreakoutDown) &&
       finalScore >= minEmitScore &&
       !overextended &&
+      !entryTooFarFromEma &&
       !slTooWide &&
       rsiFilterOK &&
       supertrendOK &&
       dRatioOK &&
       best.crossGuardPassed &&
       best.breakdown.candleConfirm >= 8 &&
+      candleDirConfirm &&
       best.breakdown.emaOrder >= 20 &&
       !best.mtf.conflict &&
+      !h1EmaNotAligned &&
       !invalidationBroken &&
       liveConfirmsDir &&
       structureValid &&
@@ -902,15 +932,18 @@
     if (isSideway && !isBreakoutUp && !isBreakoutDown) blockReasons.push(`⏸️ Đang Sideway hộp [${swBottom.toFixed(dec)}-${swTop.toFixed(dec)}] — Không cần vào lệnh, chờ phá vỡ rõ động lượng sóng`);
     if (!rsiFilterOK) blockReasons.push(`RSI ${dirIsBuy ? 'Quá mua' : 'Quá bán'} (${rsi}) -> Chặn ${dirIsBuy ? 'mua đuổi đỉnh' : 'bán đuổi đáy cản'}`);
     if (!supertrendOK && stClosed) blockReasons.push(`Supertrend(10,3) đang ${stClosed.dir === 1 ? 'Xanh TĂNG' : 'Đỏ GIẢM'} ($${stClosed.value.toFixed(dec)}) — chưa đồng thuận ${activeDirection} cùng EMA`);
-    if (slTooWide) blockReasons.push(`Giá cách EMA20 quá xa (${ema50AnchorDist.toFixed(dec)} > trần SL ${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
-    if (!dRatioOK) blockReasons.push(`Khoảng cách EMA hẹp (D=${dRatio} < ${assetCfg.minD} chuẩn ${assetCfg.key.toUpperCase()})`);
+    if (slStructTooWide) blockReasons.push(`SL cấu trúc (${rawSlDist.toFixed(dec)}) vượt xa trần an toàn (${assetCfg.maxSl}) — đứng ngoài tránh bị râu quét SL giữa vùng nhiễu`);
+    else if (slTooWide) blockReasons.push(`Giá cách EMA20 quá xa (${ema50AnchorDist.toFixed(dec)} > trần SL ${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
+    if (!dRatioOK) blockReasons.push(`Khoảng cách EMA hẹp (D=${dRatio} < ${effectiveMinD} chuẩn ${assetCfg.key.toUpperCase()})`);
     if (overextended) blockReasons.push(`Giá cách EMA20 quá xa (${stretchATR}x ATR > ${assetCfg.maxStretchAtr}x) -> Chặn đu đỉnh/đáy`);
+    else if (entryTooFarFromEma) blockReasons.push(`Chờ giá hồi về sát vùng đệm EMA20 hơn (${stretchATR}x ATR > ${entryStretchCap}x) để giữ SL gọn an toàn`);
     if (!best.crossGuardPassed && !rangeReversal) blockReasons.push('Giao cắt EMA20/50 chưa qua kiểm chứng 5 bước');
-    if (best.breakdown.candleConfirm < 8 && !rangeReversal) blockReasons.push('Chờ nến đóng xác nhận rõ ràng');
+    if ((best.breakdown.candleConfirm < 8 || !candleDirConfirm) && !rangeReversal) blockReasons.push('Chờ nến đóng xác nhận lực đẩy/rút chân đúng chiều rõ ràng');
     if (!structureValid && !rangeReversal) blockReasons.push(`Cấu trúc sóng (${structure.label}) chưa rõ ${dirIsBuy ? 'HH/HL' : 'LH/LL'}`);
     if (invalidationBroken && !rangeReversal) blockReasons.push(`Đã phá cấu trúc vô hiệu hóa tại $${invalidationPrice}`);
     if (!liveConfirmsDir) blockReasons.push(`Giá live ($${livePrice.toFixed(dec)}) chưa giữ vững đúng phía EMA bảo vệ ($${activeGuardEma.toFixed(dec)})`);
     if (best.mtf.conflict && !rangeReversal) blockReasons.push(`Xung đột đa khung (${best.mtf.summary})`);
+    else if (h1EmaNotAligned && !rangeReversal) blockReasons.push(`Khung H1 chưa đồng thuận EMA20/50 (${best.mtf.summary}) — tránh vào ngược sóng H1`);
     if (mtfM5Opposing && !rangeReversal) blockReasons.push(`Khung M5 đang đi ngược hướng (${best.mtf.summary})`);
     if (!rangeReversal && finalScore < minEmitScore) blockReasons.push(`Điểm chất lượng ${finalScore}/100 (< ${minEmitScore} SNIPER)`);
 
