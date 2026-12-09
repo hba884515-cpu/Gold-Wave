@@ -5355,29 +5355,47 @@ function startServerSignalEngine() {
 
           // Không kéo SL hòa +0.3 giá non trước khi đạt TP1 (tránh bị râu giật liếm hòa ngay trước TP1)
 
-          // Nấc 1: Đạt TP1 -> Chốt 50% tại TP1 + 50% còn lại kéo SL Dương lên 70% quãng TP1 (bình quân khóa ~6.5-7 giá ở Vàng) để gồng TP2
+          // Nấc 1: Đạt TP1 -> Chốt 50% tại TP1 + kéo SL Dương lên 85% TP1, và khi chuẩn bị phóng lên TP2 thì khóa cứng SL = ĐÚNG MỐC TP1!
           if (!trade.hitTp1 && (isBuy ? price >= trade.tp1 : price <= trade.tp1)) {
             trade.hitTp1 = true;
             trade.tp1Dist = tp1TargetDist;
-            const minLock = isScalp
-              ? (cfg.key === 'btc' ? 420 : (cfg.key === 'xag' ? 0.35 : 4.8))
-              : (cfg.key === 'btc' ? 460 : (cfg.key === 'xag' ? 0.38 : 5.2));
-            const lockDelta = Math.min(tp1TargetDist * 0.78, Math.max(minLock, tp1TargetDist * 0.70));
-            const candidateSl = +(trade.entry + sign * lockDelta).toFixed(dec);
+            const initialLockDelta = tp1TargetDist * 0.85; // chừa đệm mỏng tránh 1 tick spread đóng ngay vừa chạm TP1
+            const candidateSl = +(trade.entry + sign * initialLockDelta).toFixed(dec);
             if (isBuy ? (!trade.sl || candidateSl > trade.sl) : (!trade.sl || candidateSl < trade.sl)) {
               trade.sl = candidateSl;
             }
             const tp1Pnl = calcPnl(cfg.key, tp1TargetDist);
             const tp1GiaTxt = fmtWaveGia(cfg.key, tp1TargetDist);
-            const tp1Status = `ĐẠT TP1 (Chốt 50% ${tp1GiaTxt} ✓ ➔ Gồng TP2 🚀)`;
+            const tp1Status = `ĐẠT TP1 (Chốt 50% ${tp1GiaTxt} ✓ ➔ Đang kéo SL Dương TP1 🚀)`;
 
             syncSignalPatch({ hitTp1: true, winType: 'TP1', status: tp1Status, sl: trade.sl, pnlPips: tp1Pnl.pips, pnlUsd: 0 });
             emitTradeUpdate({ id: trade.id, statusType: 'TP1_RIDE', triggerPrice: price, sl: trade.sl, pnlPips: tp1Pnl.pips, pnlUsd: 0 });
-            addNotification('SIGNAL', `🎯 ĐẠT TP1 (CHỐT 50% • KÉO SL DƯƠNG 🚀): ${actionVerb} ${cfg.pair}`, `✅ Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã ĐẠT TP1 tại $${price.toFixed(dec)} (${tp1GiaTxt} / +${tp1Pnl.pips} pips). Đã chốt 50% & kéo SL Dương lên $${trade.sl.toFixed(dec)} gồng TP2!`);
+            addNotification('SIGNAL', `🎯 ĐẠT TP1 (CHỐT 50% • KÉO SL DƯƠNG 🚀): ${actionVerb} ${cfg.pair}`, `✅ Lệnh ${actionVerb} tại $${trade.entry.toFixed(dec)} đã ĐẠT TP1 tại $${price.toFixed(dec)} (${tp1GiaTxt} / +${tp1Pnl.pips} pips). Đã chốt 50% & dời SL Dương bảo toàn lãi!`);
             try { zaloBot.notifyTradeUpdate({ event: 'TP1', trade, assetKey: cfg.key, pair: cfg.pair, price, pnl: tp1Pnl }); } catch (_) {}
           }
 
-          // Nấc 2b: Trailing SL bám dải Supertrend(10,3) sau khi đã đạt TP1 (không bao giờ lùi SL ngược)
+          // Nấc 1b: Khi đã đạt TP1 và giá bắt đầu phóng lên TP2 -> Kéo SL Dương lên ĐÚNG BẰNG MỐC TP1 luôn!
+          if (trade.hitTp1 && !trade.hitTp2 && !trade.slLockedAtTp1) {
+            const d1 = trade.tp1Dist || tp1TargetDist;
+            const d2 = Math.abs(trade.tp2 - trade.entry);
+            const launchBuffer = cfg.key === 'btc' ? 100 : (cfg.key === 'xag' ? 0.08 : 1.0);
+            const stepToTp2 = Math.min(launchBuffer, Math.max(0, (d2 - d1) * 0.15));
+            const isLaunchingToTp2 = isBuy ? (price >= trade.tp1 + stepToTp2) : (price <= trade.tp1 - stepToTp2);
+            if (isLaunchingToTp2) {
+              trade.slLockedAtTp1 = true;
+              const tp1ExactSl = +Number(trade.tp1).toFixed(dec);
+              if (isBuy ? (tp1ExactSl > trade.sl) : (tp1ExactSl < trade.sl)) {
+                trade.sl = tp1ExactSl;
+              }
+              const tp1GiaTxt = fmtWaveGia(cfg.key, d1);
+              const lockedStatus = `ĐẠT TP1 (SL Dương = TP1 ${tp1GiaTxt} 🛡️ ➔ Phóng TP2 🚀)`;
+              syncSignalPatch({ sl: trade.sl, status: lockedStatus });
+              emitTradeUpdate({ id: trade.id, statusType: 'TRAILED_SL', triggerPrice: price, sl: trade.sl });
+              addNotification('SIGNAL', `🛡️ KHÓA CỨNG SL DƯƠNG = TP1: ${actionVerb} ${cfg.pair}`, `🚀 Giá chuẩn bị phóng lên TP2 — Đã khóa cứng SL Dương bằng đúng mốc TP1 ($${trade.sl.toFixed(dec)}, ${tp1GiaTxt})!`);
+            }
+          }
+
+          // Nấc 2b: Trailing SL bám dải Supertrend(10,3) sau khi đã đạt TP1 (không bao giờ lùi SL ngược dưới TP1 sau khi đã khóa TP1)
           if (trade.hitTp1 && !trade.hitTp2 && latestMarketStates[cfg.key]?.supertrend) {
             const stInfo = latestMarketStates[cfg.key].supertrend;
             const liveAtr = latestMarketStates[cfg.key].atr || (cfg.key === 'btc' ? 210 : (cfg.key === 'xag' ? 0.18 : 6.0));
@@ -5401,7 +5419,7 @@ function startServerSignalEngine() {
             const d1 = trade.tp1Dist || tp1TargetDist;
             const d2 = Math.abs(trade.tp2 - trade.entry);
             trade.tp2Dist = d2;
-            const tp2LockSl = +(trade.entry + sign * (d1 + Math.max(0, d2 - d1) * 0.30)).toFixed(dec);
+            const tp2LockSl = +(trade.entry + sign * (d1 + Math.max(0, d2 - d1) * 0.35)).toFixed(dec);
             if (isBuy ? (tp2LockSl > trade.sl) : (tp2LockSl < trade.sl)) {
               trade.sl = tp2LockSl;
             }
@@ -5572,9 +5590,12 @@ function startServerSignalEngine() {
             continue;
           }
 
-          // 🛡️ TẦNG 3: KHÓA VÙNG GIÁ (ZONE LOCK) — Chặn vào trùng vùng giá vừa giao dịch trong 60 phút
-          if (latestSignalForAsset && latestSignalForAsset.price && (now - lastTsMs < 60 * 60 * 1000)) {
-            const minEntryDist = (cfg.key === 'btc') ? 550 : (cfg.key === 'xag' ? 0.45 : 5.5);
+          // 🛡️ TẦNG 3: KHÓA VÙNG GIÁ (ZONE LOCK) — Chặn vào trùng vùng giá vừa giao dịch (mở rộng 180 phút nếu vừa dính SL)
+          const zoneWindowMs = prevWasLoss ? (180 * 60 * 1000) : (60 * 60 * 1000);
+          if (latestSignalForAsset && latestSignalForAsset.price && (now - lastTsMs < zoneWindowMs)) {
+            const minEntryDist = prevWasLoss
+              ? ((cfg.key === 'btc') ? 750 : (cfg.key === 'xag' ? 0.60 : 8.0))
+              : ((cfg.key === 'btc') ? 550 : (cfg.key === 'xag' ? 0.45 : 5.5));
             const distFromLastEntry = Math.abs(price - latestSignalForAsset.price);
             if (distFromLastEntry < minEntryDist) {
               continue; // Quá gần điểm vào lệnh trước đó, đứng ngoài tránh bẫy chop sideway
@@ -5592,9 +5613,9 @@ function startServerSignalEngine() {
 
           const sigType = analysis.direction;
 
-          // 🛡️ TẦNG 4 (ANTI-REVENGE LOCK): Nếu lệnh trước vừa CẮT LỖ (SL), khóa 90 phút cho CÙNG CHIỀU vừa thua!
-          // Ngăn tuyệt đối việc EMA trễ lại bắn thêm lệnh BUY/SELL cùng chiều vào đúng nhịp thị trường đang đảo chiều
-          if (prevWasLoss && latestSignalForAsset.type === sigType && (now - lastTsMs < 90 * 60 * 1000)) {
+          // 🛡️ TẦNG 4 (ANTI-REVENGE LOCK): Nếu lệnh trước vừa CẮT LỖ (SL), khóa 180 phút (3 tiếng) cho CÙNG CHIỀU vừa thua!
+          // Ngăn tuyệt đối việc EMA trễ lại bắn thêm lệnh BUY/SELL cùng chiều vào đúng vùng giật râu vừa quét SL
+          if (prevWasLoss && latestSignalForAsset.type === sigType && (now - lastTsMs < 180 * 60 * 1000)) {
             continue;
           }
 
