@@ -1,11 +1,36 @@
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('child_process');
 
 let zca = null;
-try {
-  zca = require('zca-js');
-} catch (err) {
-  console.warn('[ZaloBot] zca-js chưa sẵn sàng:', err.message);
+let zcaLoadError = null;
+let zcaLoadPromise = null;
+let zcaAutoInstallAttempted = false;
+
+function tryRequireZcaSync() {
+  if (zca) return zca;
+  const candidates = [
+    'zca-js',
+    path.join(__dirname, 'node_modules', 'zca-js', 'dist', 'cjs', 'index.cjs')
+  ];
+  for (const modPath of candidates) {
+    try {
+      const loaded = require(modPath);
+      if (loaded && loaded.Zalo) {
+        zca = loaded;
+        zcaLoadError = null;
+        return zca;
+      }
+    } catch (err) {
+      zcaLoadError = err && err.message ? err.message : String(err);
+    }
+  }
+  return null;
+}
+
+tryRequireZcaSync();
+if (!zca && zcaLoadError) {
+  console.warn('[ZaloBot] Lần nạp đầu zca-js chưa thành công:', zcaLoadError);
 }
 
 const SESSION_FILE = path.join(__dirname, 'zalo_bot_db.json');
@@ -16,6 +41,8 @@ const DEFAULT_DISCLAIMER_TEXT = [
   '━━━━━━━━━━━━━━━━━━',
   '⚠️ LƯU Ý THAM KHẢO (GOLD WAVE V8): Đây chỉ là phân tích & tín hiệu tự động từ ứng dụng Gold Wave V8 đang trong quá trình hoàn thiện. Mọi người vui lòng tham khảo, chủ động chắt lọc thông tin, kết hợp nhận định riêng và quản trị rủi ro cẩn thận trước khi vào lệnh. Xin cảm ơn & mong cả nhà thông cảm!'
 ].join('\n');
+
+let onPersistHook = null;
 
 function safeReadSession() {
   if (process.env.ZALO_BOT_CONFIG) {
@@ -40,6 +67,9 @@ function safeReadSession() {
 function safeWriteSession(data) {
   try {
     fs.writeFileSync(SESSION_FILE, JSON.stringify(data, null, 2), 'utf8');
+    if (typeof onPersistHook === 'function') {
+      onPersistHook(SESSION_FILE, data);
+    }
   } catch (e) {
     console.warn('[ZaloBot] Không thể ghi zalo_bot_db.json:', e.message);
   }
@@ -143,7 +173,116 @@ class ZaloBotManager {
     });
   }
 
+  getSessionFilePath() {
+    return SESSION_FILE;
+  }
+
+  setOnPersistHook(fn) {
+    onPersistHook = typeof fn === 'function' ? fn : null;
+  }
+
+  getSessionSnapshot() {
+    return {
+      enabled: this.state.enabled,
+      autoTrend: this.state.autoTrend,
+      autoNews: this.state.autoNews,
+      includeDisclaimerText: this.state.includeDisclaimerText,
+      includeDisclaimerImage: this.state.includeDisclaimerImage,
+      lastTrendSlot: this.state.lastTrendSlot,
+      lastNewsDate: this.state.lastNewsDate,
+      lastNewsSlot: this.state.lastNewsSlot,
+      notifiedNewsKeys: this.state.notifiedNewsKeys,
+      preNewsWarnKeys: this.state.preNewsWarnKeys,
+      credentials: this.state.credentials,
+      accountName: this.state.accountName,
+      accountId: this.state.accountId,
+      targetGroupId: this.state.targetGroupId,
+      targetGroupName: this.state.targetGroupName,
+      groups: this.state.groups,
+      logs: this.state.logs,
+      lastSentAt: this.state.lastSentAt
+    };
+  }
+
+  applyHydratedSession(remoteObj) {
+    if (!remoteObj || typeof remoteObj !== 'object' || Array.isArray(remoteObj)) return false;
+    const keys = [
+      'enabled', 'autoTrend', 'autoNews', 'includeDisclaimerText', 'includeDisclaimerImage',
+      'lastTrendSlot', 'lastNewsDate', 'lastNewsSlot', 'notifiedNewsKeys', 'preNewsWarnKeys',
+      'credentials', 'accountName', 'accountId', 'targetGroupId', 'targetGroupName',
+      'groups', 'logs', 'lastSentAt'
+    ];
+    let changed = false;
+    for (const k of keys) {
+      if (remoteObj[k] !== undefined) {
+        if (k === 'credentials' && !remoteObj.credentials && this.state.credentials) continue;
+        this.state[k] = remoteObj[k];
+        changed = true;
+      }
+    }
+    if (changed) {
+      try {
+        fs.writeFileSync(SESSION_FILE, JSON.stringify(this.getSessionSnapshot(), null, 2), 'utf8');
+      } catch (_) {}
+    }
+    return changed;
+  }
+
+  async ensureZcaLoaded() {
+    if (tryRequireZcaSync()) return zca;
+    if (zcaLoadPromise) return zcaLoadPromise;
+
+    zcaLoadPromise = (async () => {
+      try {
+        const esmMod = await import('zca-js');
+        const resolved = esmMod && esmMod.Zalo ? esmMod : (esmMod && esmMod.default && esmMod.default.Zalo ? esmMod.default : null);
+        if (resolved) {
+          zca = resolved;
+          zcaLoadError = null;
+          return zca;
+        }
+      } catch (err) {
+        zcaLoadError = err && err.message ? err.message : String(err);
+      }
+
+      if (!zcaAutoInstallAttempted) {
+        zcaAutoInstallAttempted = true;
+        try {
+          console.log('[ZaloBot] Tự động cài đặt zca-js@^2.4.0 trên server...');
+          await new Promise((resolve, reject) => {
+            execFile('npm', ['install', 'zca-js@^2.4.0', '--no-save', '--no-audit', '--no-fund'], {
+              cwd: __dirname,
+              timeout: 60000
+            }, (err, _stdout, stderr) => {
+              if (err) return reject(new Error(stderr || err.message));
+              resolve();
+            });
+          });
+          if (tryRequireZcaSync()) return zca;
+          const postInstallEsm = await import('zca-js');
+          const resolved = postInstallEsm && postInstallEsm.Zalo ? postInstallEsm : (postInstallEsm && postInstallEsm.default && postInstallEsm.default.Zalo ? postInstallEsm.default : null);
+          if (resolved) {
+            zca = resolved;
+            zcaLoadError = null;
+            return zca;
+          }
+        } catch (installErr) {
+          zcaLoadError = installErr && installErr.message ? installErr.message : String(installErr);
+          console.warn('[ZaloBot] Auto-install zca-js thất bại:', zcaLoadError);
+        }
+      }
+      return null;
+    })();
+
+    try {
+      return await zcaLoadPromise;
+    } finally {
+      zcaLoadPromise = null;
+    }
+  }
+
   async init() {
+    await this.ensureZcaLoaded();
     if (!zca || !this.state.credentials) return false;
     try {
       const zalo = new zca.Zalo({ selfListen: false, checkUpdate: false, logging: false });
@@ -176,8 +315,9 @@ class ZaloBotManager {
   }
 
   async startQRLogin() {
+    await this.ensureZcaLoaded();
     if (!zca) {
-      throw new Error('Thư viện zca-js chưa được cài đặt trên server');
+      throw new Error(`Thư viện zca-js chưa sẵn sàng trên server${zcaLoadError ? ` (${zcaLoadError})` : ''}`);
     }
     if (this.qrSession.abortFn) {
       try { this.qrSession.abortFn(); } catch (_) {}
@@ -360,6 +500,7 @@ class ZaloBotManager {
   }
 
   getPublicStatus() {
+    const effectiveLastError = this.state.lastError || (!zca && zcaLoadError ? `Chưa nạp được zca-js: ${zcaLoadError}` : null);
     return {
       zcaReady: Boolean(zca),
       connected: this.connected,
@@ -374,7 +515,7 @@ class ZaloBotManager {
       targetGroupName: this.state.targetGroupName,
       groups: this.state.groups || [],
       lastSentAt: this.state.lastSentAt,
-      lastError: this.state.lastError,
+      lastError: effectiveLastError,
       logs: this.state.logs || [],
       qr: {
         status: this.qrSession.status,
@@ -508,7 +649,7 @@ class ZaloBotManager {
     const price = Number(s.livePrice) || 0;
     const defaultAtr = key === 'btc' ? 250 : (key === 'xag' ? 0.25 : 8);
     const atr = Number(s.atr) > 0 ? Number(s.atr) : defaultAtr;
-    const eps = atr * 0.05;
+    const minStep = Math.max(atr * 0.45, key === 'btc' ? 180 : (key === 'xag' ? 0.15 : 4.5));
 
     const rawCandidates = [
       s.ema20,
@@ -520,13 +661,22 @@ class ZaloBotManager {
       s.supertrend && s.supertrend.value
     ].map(Number).filter(v => Number.isFinite(v) && v > 0);
 
-    const supports = [...new Set(rawCandidates.filter(v => v < price - eps))].sort((a, b) => b - a);
-    const resistances = [...new Set(rawCandidates.filter(v => v > price + eps))].sort((a, b) => a - b);
+    const pickDistinctBelow = (anchor, step) => {
+      const found = rawCandidates.filter(v => v < anchor - step * 0.4).sort((a, b) => b - a)[0];
+      return (found && (anchor - found) <= step * 3.5) ? found : (anchor - step);
+    };
+    const pickDistinctAbove = (anchor, step) => {
+      const found = rawCandidates.filter(v => v > anchor + step * 0.4).sort((a, b) => a - b)[0];
+      return (found && (found - anchor) <= step * 3.5) ? found : (anchor + step);
+    };
 
-    const s1 = supports[0] || (price - atr * 1.15);
-    const s2 = supports[1] && supports[1] < s1 - eps ? supports[1] : (s1 - atr * 1.25);
-    const r1 = resistances[0] || (price + atr * 1.15);
-    const r2 = resistances[1] && resistances[1] > r1 + eps ? resistances[1] : (r1 + atr * 1.25);
+    const s1 = pickDistinctBelow(price, Math.max(minStep, atr * 0.9));
+    const s2 = pickDistinctBelow(s1, Math.max(minStep, atr * 1.15));
+    const s3 = s2 - Math.max(minStep * 1.1, atr * 1.25);
+
+    const r1 = pickDistinctAbove(price, Math.max(minStep, atr * 0.9));
+    const r2 = pickDistinctAbove(r1, Math.max(minStep, atr * 1.15));
+    const r3 = r2 + Math.max(minStep * 1.1, atr * 1.25);
 
     const swBottom = Number.isFinite(Number(s.swBottom)) && Number(s.swBottom) > 0
       ? Math.min(Number(s.swBottom), s1)
@@ -535,13 +685,62 @@ class ZaloBotManager {
       ? Math.max(Number(s.swTop), r1)
       : r1;
 
-    return { s1, s2, r1, r2, swBottom, swTop, atr };
+    return { s1, s2, s3, r1, r2, r3, swBottom, swTop, atr };
+  }
+
+  buildPriceScenarios(key, s) {
+    if (!s || !s.livePrice) return null;
+    const lv = this.computeSwingLevels(key, s);
+    const f = (v) => this.fmtPrice(key, v);
+    const price = Number(s.livePrice) || 0;
+    const ema20 = Number(s.ema20) || price;
+    const score = Number(s.score) || 0;
+    const dir = String(s.direction || 'BUY').toUpperCase();
+    const stateUp = String(s.marketState || '').toUpperCase();
+    const isBuyBias = dir === 'BUY';
+    const isSideway = /SIDEWAY|CHOP|RANGE|SW\b/.test(stateUp);
+    const isPullback = !s.shouldEmit && score < 75 && (/PULLBACK/.test(stateUp) || Boolean(s.choch));
+
+    let primaryScenario = '';
+    let counterScenario = '';
+
+    if (isSideway) {
+      primaryScenario = `Giá quanh ${f(price)} đang đi ngang/nhiễu trong vùng ${f(lv.s1)} – ${f(lv.r1)} (quanh EMA20 ${f(ema20)}). Nếu thủng đóng nến dưới ${f(lv.s1)}, kỳ vọng trượt về ${f(lv.s2)}, sâu hơn có thể lùi tới ${f(lv.s3)}.`;
+      counterScenario = `Ngược lại, nếu đóng nến bật vượt dứt khoát vùng cản ${f(lv.r1)}, giá sẽ mở sóng hướng lên tiếp cận ${f(lv.r2)}, xa hơn là ${f(lv.r3)}.`;
+    } else if (isBuyBias) {
+      const pullNote = isPullback || price < ema20
+        ? `Nếu giữ trên hỗ trợ ${f(lv.s1)} và lấy lại EMA20 (${f(ema20)})`
+        : `Nếu điều chỉnh nhẹ về quanh ${f(lv.s1)} – ${f(ema20)} nhưng không gãy`;
+      primaryScenario = `${pullNote}, kỳ vọng lực tăng đẩy giá lên test ${f(lv.r1)}, vượt đẹp sẽ hướng tiếp tới ${f(lv.r2)}, mở rộng xa hơn lên ${f(lv.r3)}.`;
+      counterScenario = `Trường hợp đi ngược kỳ vọng (giá đóng nến thủng ${f(lv.s1)}), đà tăng bị vô hiệu và giá có thể điều chỉnh sâu hơn về ${f(lv.s2)}, sâu nhất tiếp cận ${f(lv.s3)}.`;
+    } else {
+      const pullNote = isPullback || price > ema20
+        ? `Nếu hồi nhẹ lên vùng ${f(ema20)} – ${f(lv.r1)} nhưng bị chặn dưới ${f(lv.r1)}`
+        : `Nếu tiếp tục giữ dưới cản ${f(lv.r1)} (dưới EMA20 ${f(ema20)})`;
+      primaryScenario = `${pullNote}, kỳ vọng giá điều chỉnh giảm về ${f(lv.s1)}, xuyên thủng mốc này sẽ chỉnh sâu hơn xuống ${f(lv.s2)} (xa hơn: ${f(lv.s3)}).`;
+      counterScenario = `Trường hợp đi ngược kỳ vọng (giá bật vượt và đóng nến trên ${f(lv.r1)}), áp lực giảm tạm mất hiệu lực và giá sẽ hồi tiếp cận các vùng ${f(lv.r2)}, mạnh hơn tiến tới ${f(lv.r3)}.`;
+    }
+
+    const newsGoldScenarios = [
+      `• Nếu tin XẤU cho USD (Vàng TĂNG): Bứt qua ${f(lv.r1)} ➔ hướng tới ${f(lv.r2)}, mạnh hơn chạm ${f(lv.r3)}.`,
+      `• Nếu tin TỐT cho USD (Vàng GIẢM): Thủng ${f(lv.s1)} ➔ điều chỉnh về ${f(lv.s2)}, sâu hơn lùi tới ${f(lv.s3)}.`
+    ].join('\n');
+
+    return {
+      lv,
+      isSideway,
+      isPullback,
+      isBuyBias,
+      primaryScenario,
+      counterScenario,
+      newsGoldScenarios
+    };
   }
 
   formatTrendReport(states, goldOpen = true) {
     const vn = this.getVnClock();
     const sessionTag = this.getSessionTag(vn.hour, vn.minute);
-    const lines = [`📊 PHÂN TÍCH XU HƯỚNG & KỲ VỌNG SWING • ${sessionTag} • ${vn.hm} (${vn.dateStr})`];
+    const lines = [`📊 PHÂN TÍCH XU HƯỚNG & KỊCH BẢN VÙNG GIÁ • ${sessionTag} • ${vn.hm} (${vn.dateStr})`];
     const order = [
       { key: 'xau', label: '🟡 VÀNG (XAU/USD)' },
       { key: 'btc', label: '🟠 BITCOIN (BTC/USD)' },
@@ -555,15 +754,12 @@ class ZaloBotManager {
       const isMetal = item.key === 'xau' || item.key === 'xag';
       if (isMetal) hasGoldOrSilver = true;
 
-      const lv = this.computeSwingLevels(item.key, s);
+      const sc = this.buildPriceScenarios(item.key, s);
+      const lv = sc.lv;
       const score = Number(s.score) || 0;
       const dir = String(s.direction || 'BUY').toUpperCase();
       const stateUp = String(s.marketState || '').toUpperCase();
-      const priceNum = Number(s.livePrice) || 0;
-      const ema20Num = Number(s.ema20) || priceNum;
-      const isBuyBias = dir === 'BUY';
-      const isSideway = /SIDEWAY|CHOP|RANGE|SW\b/.test(stateUp);
-      const isPullback = !s.shouldEmit && score < 75 && (/PULLBACK/.test(stateUp) || Boolean(s.choch));
+      const { isBuyBias, isSideway, isPullback } = sc;
       const closedTag = (isMetal && !goldOpen) ? ' [Chốt tuần - Đang nghỉ]' : '';
 
       const ema20Str = this.fmtPrice(item.key, s.ema20);
@@ -573,10 +769,9 @@ class ZaloBotManager {
         : '';
       const mtfStr = s.mtf && s.mtf.summary ? s.mtf.summary : '';
 
-      // 1. Giải thích xu hướng bằng ngôn ngữ dễ hiểu
       let trendPlain = '';
       if (isSideway) {
-        trendPlain = `⏸️ ĐANG ĐI NGANG (SIDEWAY) trong hộp SW (${score}/100) — không có động lượng sóng rõ, không cần vào lệnh lúc này.`;
+        trendPlain = `⏸️ ĐANG ĐI NGANG / NHIỄU (${stateUp} ${score}/100) — chưa có động lượng sóng rõ, đứng ngoài quan sát biên ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)}.`;
       } else if (isPullback) {
         const biasTxt = isBuyBias ? 'Xu hướng chính vẫn nghiêng TĂNG' : 'Xu hướng chính vẫn nghiêng GIẢM';
         const chochTxt = s.choch ? ' và đang có nhịp chỉnh/rung lắc ngắn hạn' : ' nhưng giá đang hồi kỹ thuật về vùng đệm';
@@ -587,36 +782,13 @@ class ZaloBotManager {
         trendPlain = `Đang GIẢM chủ đạo (${score}/100) — giá nằm dưới EMA20 (${ema20Str}) & EMA50 (${ema50Str}), cấu trúc ${s.structure || 'LH/LL'} ủng hộ phe Bán.`;
       }
 
-      // 2. Kỳ vọng kiểu Swing / Hộp SW (2 chiều rõ ràng theo đúng vị thế giá thực tế)
-      let swingExpect = '';
-      if (isSideway) {
-        swingExpect = `Giá đi ngang trong Hộp SW ${this.fmtPrice(item.key, lv.swBottom)} – ${this.fmtPrice(item.key, lv.swTop)} (EMA & Supertrend chưa đồng thuận sóng). Chỉ mở sóng mới khi nến đóng phá hẳn khỏi vùng ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)}.`;
-      } else if (isPullback || score < 70) {
-        if (isBuyBias) {
-          const confirmStep = priceNum < ema20Num
-            ? `và đóng nến vượt lại EMA20 (${ema20Str})`
-            : `và giữ vững quanh EMA20 (${ema20Str})`;
-          swingExpect = `Nhịp hồi/giằng co vùng ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)}. Nếu giữ trên Hỗ trợ ${this.fmtPrice(item.key, lv.s1)} ${confirmStep}, kỳ vọng bật lên ${this.fmtPrice(item.key, lv.r1)} → ${this.fmtPrice(item.key, lv.r2)}. Ngược lại nếu thủng ${this.fmtPrice(item.key, lv.s1)}, dễ lùi về ${this.fmtPrice(item.key, lv.s2)}.`;
-        } else {
-          const confirmStep = priceNum > ema20Num
-            ? `và đóng nến xuống dưới lại EMA20 (${ema20Str})`
-            : `và bị ép dưới EMA20 (${ema20Str})`;
-          swingExpect = `Nhịp hồi/giằng co vùng ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)}. Nếu giữ dưới Kháng cự ${this.fmtPrice(item.key, lv.r1)} ${confirmStep}, kỳ vọng ép xuống ${this.fmtPrice(item.key, lv.s1)} → ${this.fmtPrice(item.key, lv.s2)}.`;
-        }
-      } else if (isBuyBias) {
-        swingExpect = `Giữ vững trên đệm EMA20 (${ema20Str}) / Hỗ trợ ${this.fmtPrice(item.key, lv.s1)}, kỳ vọng sóng Swing tiếp tục đẩy lên test Kháng cự ${this.fmtPrice(item.key, lv.r1)} (vượt đẹp hướng tới ${this.fmtPrice(item.key, lv.r2)}). Mất mốc ${this.fmtPrice(item.key, lv.s1)} mới suy yếu.`;
-      } else {
-        swingExpect = `Bị chặn dưới đệm EMA20 (${ema20Str}) / Kháng cự ${this.fmtPrice(item.key, lv.r1)}, kỳ vọng sóng Swing ép xuống Hỗ trợ ${this.fmtPrice(item.key, lv.s1)} (thủng tiếp hướng về ${this.fmtPrice(item.key, lv.s2)}).`;
-      }
-
-      // 3. Định hướng hành động cụ thể
       let actionLine = '';
       if (s.shouldEmit) {
         actionLine = `✅ Đạt chuẩn tín hiệu ${dir} (${score}/100) — theo dõi điểm Entry/TP/SL chi tiết ở tin báo lệnh.`;
       } else {
         const block0 = Array.isArray(s.blockReasons) && s.blockReasons[0] ? s.blockReasons[0] : '';
         if (isSideway) {
-          actionLine = `⏸️ ĐANG SIDEWAY — KHÔNG CẦN VÀO LỆNH (đứng ngoài bảo toàn vốn, chờ phá vỡ rõ hộp ${this.fmtPrice(item.key, lv.s1)} – ${this.fmtPrice(item.key, lv.r1)} có động lượng mới đánh).`;
+          actionLine = `⏸️ KHÔNG VÀO LỆNH GIỮA HỘP — chỉ đánh khi nến đóng phá rõ dưới ${this.fmtPrice(item.key, lv.s1)} hoặc vượt trên ${this.fmtPrice(item.key, lv.r1)}.`;
         } else if (score >= 75) {
           actionLine = `🎯 Thiết lập đẹp (${score}/100): Ưu tiên canh ${isBuyBias ? 'MUA' : 'BÁN'} thuận xu hướng quanh EMA20 (${ema20Str}) — ${block0 || 'chờ nến đóng xác nhận'}. Tránh FOMO đuổi xa EMA!`;
         } else {
@@ -628,8 +800,9 @@ class ZaloBotManager {
         `\n${item.label}${closedTag} • Giá: ${this.fmtPrice(item.key, s.livePrice)}`,
         `• Xu hướng: ${trendPlain}`,
         `• Kỹ thuật: EMA20 ${ema20Str} | EMA50 ${ema50Str}${stStr ? ' | ' + stStr : ''}${mtfStr ? ' | ' + mtfStr : ''}`,
-        `• Vùng Swing & Hộp SW: Hỗ trợ ${this.fmtPrice(item.key, lv.s1)} (${this.fmtPrice(item.key, lv.s2)}) | Kháng cự ${this.fmtPrice(item.key, lv.r1)} (${this.fmtPrice(item.key, lv.r2)})`,
-        `• Kỳ vọng Swing: ${swingExpect}`,
+        `• Các vùng giá chú ý: Hỗ trợ ${this.fmtPrice(item.key, lv.s1)} ➔ ${this.fmtPrice(item.key, lv.s2)} ➔ ${this.fmtPrice(item.key, lv.s3)} | Kháng cự ${this.fmtPrice(item.key, lv.r1)} ➔ ${this.fmtPrice(item.key, lv.r2)} ➔ ${this.fmtPrice(item.key, lv.r3)}`,
+        `• 📍 Kịch bản chính: ${sc.primaryScenario}`,
+        `• 🔄 Kịch bản ngược lại: ${sc.counterScenario}`,
         `• Hành động: ${actionLine}`
       );
     }
@@ -640,7 +813,7 @@ class ZaloBotManager {
     return lines.join('\n');
   }
 
-  formatNewsReport(newsData, headerTitle = null) {
+  formatNewsReport(newsData, headerTitle = null, states = null) {
     const vn = this.getVnClock();
     const outlook = (newsData && newsData.dailyOutlook) || {};
     const events = Array.isArray(newsData && newsData.events) ? newsData.events : [];
@@ -648,7 +821,7 @@ class ZaloBotManager {
       .filter(e => /HIGH|MEDIUM/i.test(String(e.importance || e.impact || '')))
       .slice(0, 5);
 
-    const title = headerTitle || `📰 PHÂN TÍCH TIN TỨC & VĨ MÔ • ${vn.dateStr} (${vn.hm})`;
+    const title = headerTitle || `📰 PHÂN TÍCH TIN TỨC & KỊCH BẢN GIÁ • ${vn.dateStr} (${vn.hm})`;
     const lines = [title];
     if (outlook.macroSummary) lines.push(`• Tổng quan: ${outlook.macroSummary}`);
     if (outlook.expectedVolatility) lines.push(`• Biến động dự kiến: ${outlook.expectedVolatility}`);
@@ -665,16 +838,26 @@ class ZaloBotManager {
         lines.push(`  ${impTag} ${ev.eventTimeVietnam || ev.time || '--:--'} ${ev.title_vn || ev.title}${valStr}`);
       }
     } else {
-      lines.push('• Không có tin High Impact lớn sắp công bố, giá chạy chủ yếu theo kỹ thuật EMA/Supertrend.');
+      lines.push('• Không có tin High Impact lớn sắp công bố, giá chạy chủ yếu theo các vùng kỹ thuật EMA/Supertrend.');
     }
 
     if (outlook.goldViewpointText) lines.push(`• Góc nhìn Vàng: ${outlook.goldViewpointText}`);
     if (outlook.usdViewpointText) lines.push(`• Góc nhìn USD/DXY: ${outlook.usdViewpointText}`);
+
+    const xauState = states && states.xau && states.xau.ready ? states.xau : null;
+    if (xauState) {
+      const sc = this.buildPriceScenarios('xau', xauState);
+      if (sc) {
+        lines.push(`• 🧭 Vùng giá Vàng phản ứng quanh tin (Live ${this.fmtPrice('xau', xauState.livePrice)}):`);
+        lines.push(sc.newsGoldScenarios);
+      }
+    }
+
     if (outlook.riskWarning) lines.push(`• Lưu ý rủi ro: ${outlook.riskWarning}`);
     return lines.join('\n');
   }
 
-  formatPreNewsAlert(ev, minsLeft) {
+  formatPreNewsAlert(ev, minsLeft, states = null) {
     const tStr = ev.eventTimeVietnam || ev.time || '--:--';
     const cur = ev.currency || ev.country || 'USD';
     const goldImpact = ev.detailedAnalysis && ev.detailedAnalysis.assetImpacts && ev.detailedAnalysis.assetImpacts.gold;
@@ -685,6 +868,14 @@ class ZaloBotManager {
       `• Số liệu: Dự báo ${ev.forecast || '-'} | Kỳ trước ${ev.previous || '-'}`
     ];
     if (goldImpact) lines.push(`• Tác động Vàng: ${goldImpact}`);
+    const xauState = states && states.xau && states.xau.ready ? states.xau : null;
+    if (xauState) {
+      const sc = this.buildPriceScenarios('xau', xauState);
+      if (sc) {
+        lines.push(`• Mốc giá XAU theo dõi ngay lúc ra tin (Live ${this.fmtPrice('xau', xauState.livePrice)}):`);
+        lines.push(sc.newsGoldScenarios);
+      }
+    }
     lines.push(`• Hành động: ${beforeAct || 'Rà soát các lệnh đang mở, cân nhắc dời SL về hòa vốn/SL Dương & hạn chế vào lệnh mới sát giờ tin ra!'}`);
     return lines.join('\n');
   }
@@ -732,7 +923,7 @@ class ZaloBotManager {
           preWarnSet.add(warnKey);
           preChanged = true;
           this.enqueueMessage(
-            this.formatPreNewsAlert(ev, Math.max(1, Math.round(diffMin))),
+            this.formatPreNewsAlert(ev, Math.max(1, Math.round(diffMin)), states),
             `NHẮC TIN 15P ${ev.title_vn || ev.title}`,
             { attachDisclaimer: true }
           );
@@ -773,13 +964,13 @@ class ZaloBotManager {
 
         if (newlyReleased.length > 0) {
           this.enqueueMessage(
-            this.formatNewsReport(newsData, `📰 CẬP NHẬT SỐ LIỆU TIN MẠNH • ${vn.dateStr} (${vn.hm})`),
+            this.formatNewsReport(newsData, `📰 CẬP NHẬT SỐ LIỆU TIN MẠNH • ${vn.dateStr} (${vn.hm})`, states),
             'TIN MẠNH RA SỐ',
             { attachDisclaimer: true }
           );
         } else if (needScheduledNews) {
           this.enqueueMessage(
-            this.formatNewsReport(newsData, newsHeader),
+            this.formatNewsReport(newsData, newsHeader, states),
             `TIN TỨC ${newsSlot}`,
             { attachDisclaimer: true }
           );
@@ -792,8 +983,8 @@ class ZaloBotManager {
     await this.sendDirect(this.formatTrendReport(states, goldOpen), 'XU HƯỚNG NGAY', { attachDisclaimer: true, forceImage: true });
   }
 
-  async sendNewsNow(newsData) {
-    await this.sendDirect(this.formatNewsReport(newsData), 'TIN TỨC NGAY', { attachDisclaimer: true, forceImage: true });
+  async sendNewsNow(newsData, states = null) {
+    await this.sendDirect(this.formatNewsReport(newsData, null, states), 'TIN TỨC NGAY', { attachDisclaimer: true, forceImage: true });
   }
 
   notifySignalNew(sig) {

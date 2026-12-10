@@ -4351,30 +4351,39 @@ const server = http.createServer(async (req, res) => {
       `;
     } else if (lowerP.includes('bán') || lowerP.includes('mua') || lowerP.includes('xu hướng') || lowerP.includes('chiến lược') || lowerP.includes('vào lệnh')) {
       mode = 'Market Analyst Mode';
+      const sc = st && st.ready ? zaloBot.buildPriceScenarios('xau', st) : null;
+      const scHtml = sc ? `
+          <p>• <strong>Các vùng giá chú ý</strong>: Hỗ trợ <strong>$${sc.lv.s1.toFixed(2)} ➔ $${sc.lv.s2.toFixed(2)} ➔ $${sc.lv.s3.toFixed(2)}</strong> | Kháng cự <strong>$${sc.lv.r1.toFixed(2)} ➔ $${sc.lv.r2.toFixed(2)} ➔ $${sc.lv.r3.toFixed(2)}</strong>.</p>
+          <p>• <strong>📍 Kịch bản kỳ vọng chính</strong>: ${sc.primaryScenario}</p>
+          <p>• <strong>🔄 Kịch bản ngược lại</strong>: ${sc.counterScenario}</p>` : '';
       reply = `
         <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
           <p>Phân tích hệ thống <strong>EMA20 – EMA50</strong> Vàng (XAU/USD <strong>$${currentGoldPrice}</strong>):</p>
           <p>• <strong>Trạng thái hiện tại</strong>: <strong>${stateDesc}</strong> | MTF: <strong>${mtfStr}</strong>.</p>
-          <p>• <strong>Chỉ số kỹ thuật M15</strong>: EMA20 = <strong>${ema20Str}</strong> | EMA50 = <strong>${ema50Str}</strong> | ATR(14) = <strong>${atrStr}</strong> | Hệ số D = <strong>${st ? st.dRatio : 'N/A'}</strong>.</p>
+          <p>• <strong>Chỉ số kỹ thuật M15</strong>: EMA20 = <strong>${ema20Str}</strong> | EMA50 = <strong>${ema50Str}</strong> | ATR(14) = <strong>${atrStr}</strong> | Hệ số D = <strong>${st ? st.dRatio : 'N/A'}</strong>.</p>${scHtml}
           <p>• <strong>Kế hoạch hành động</strong>: ${st && st.shouldEmit ? `Ưu tiên <strong>${st.direction}</strong> (TP1: <strong>${structTp1}</strong>, SL cấu trúc: <strong>${structSl}</strong>).` : `Đứng ngoài quan sát (${st && st.blockReasons && st.blockReasons[0] ? st.blockReasons[0] : 'Chờ nến xác nhận tại EMA20/EMA50'}), tuyệt đối không đuổi giá khi dãn xa EMA.`}</p>
         </div>
       `;
     } else if (lowerP.includes('giá') || lowerP.includes('bao nhiêu')) {
       mode = 'Market Analyst Mode';
+      const sc = st && st.ready ? zaloBot.buildPriceScenarios('xau', st) : null;
       reply = `
         <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
           <p>Giá Vàng (XAU/USD) realtime hiện tại là <strong>$${currentGoldPrice} USD/ounce</strong>.</p>
           <p>Biến động ngày: Cao nhất <strong>$${tvData && tvData.high ? Number(tvData.high).toFixed(2) : currentGoldPrice}</strong> | Thấp nhất <strong>$${tvData && tvData.low ? Number(tvData.low).toFixed(2) : currentGoldPrice}</strong>.</p>
           <p>Đường trung bình M15: EMA20 <strong>${ema20Str}</strong> · EMA50 <strong>${ema50Str}</strong>.</p>
+          ${sc ? `<p>• <strong>📍 Kỳ vọng chính</strong>: ${sc.primaryScenario}</p><p>• <strong>🔄 Ngược lại</strong>: ${sc.counterScenario}</p>` : ''}
         </div>
       `;
     } else if (lowerP.includes('tin') || lowerP.includes('cpi') || lowerP.includes('fed') || lowerP.includes('lãi suất') || lowerP.includes('nfp')) {
       mode = 'Macro Analyst Mode';
+      const sc = st && st.ready ? zaloBot.buildPriceScenarios('xau', st) : null;
       reply = `
         <div class="space-y-2 text-xs text-slate-300 leading-relaxed">
           <p>Lịch tin tức kinh tế USD ảnh hưởng trực tiếp tới Vàng (XAU/USD <strong>$${currentGoldPrice}</strong>):</p>
           <p>${newsSummaryHtml}</p>
-          <p>• <strong>Lưu ý quản trị rủi ro</strong>: Trước và sau tin 15 phút spread giãn mạnh; nên chờ nến M15 đóng ổn định trên/dưới EMA20 mới xác nhận hướng đi thật.</p>
+          ${sc ? `<p>• <strong>🧭 Vùng giá Vàng phản ứng quanh tin</strong>:<br>${sc.newsGoldScenarios.replace(/\n/g, '<br>')}</p>` : ''}
+          <p>• <strong>Lưu ý quản trị rủi ro</strong>: Trước và sau tin 15 phút spread giãn mạnh; nên chờ nến M15 đóng ổn định vượt/thủng hẳn các mốc giá trên mới xác nhận hướng đi thật.</p>
         </div>
       `;
     } else if (lowerP.includes('quản lý vốn') || lowerP.includes('tâm lý') || lowerP.includes('gồng') || lowerP.includes('cháy') || lowerP.includes('sợ')) {
@@ -4985,6 +4994,11 @@ const server = http.createServer(async (req, res) => {
   }
   else if (urlPath === '/api/zalo-bot/send-trend' && req.method === 'POST') {
     try {
+      await Promise.all([
+        isGoldMarketOpen() ? evaluateAssetMarketState('xau').catch(() => null) : Promise.resolve(null),
+        evaluateAssetMarketState('btc').catch(() => null),
+        isGoldMarketOpen() ? evaluateAssetMarketState('xag').catch(() => null) : Promise.resolve(null)
+      ]);
       await zaloBot.sendTrendNow(latestMarketStates, isGoldMarketOpen());
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: true }));
@@ -4995,8 +5009,11 @@ const server = http.createServer(async (req, res) => {
   }
   else if (urlPath === '/api/zalo-bot/send-news' && req.method === 'POST') {
     try {
+      if (!latestMarketStates.xau && isGoldMarketOpen()) {
+        await evaluateAssetMarketState('xau').catch(() => null);
+      }
       const newsData = await getNormalizedCalendarData({});
-      await zaloBot.sendNewsNow(newsData);
+      await zaloBot.sendNewsNow(newsData, latestMarketStates);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: true }));
     } catch (err) {
@@ -5097,10 +5114,18 @@ function startServerNewsPushEngine() {
         const goldLive = (tvData && tvData.price) ? Number(tvData.price).toFixed(2) : null;
 
         const newsListText = top3.map(ev => `• ${ev.time}: ${ev.title_vn || ev.title} (${ev.impact === 'HIGH' ? '🔴 ĐỎ MẠNH' : '🟡 CAM'})`).join('\n');
+        let newsPriceNote = '';
+        if (isGoldMarketOpen()) {
+          const xauStateNow = latestMarketStates.xau || ((await evaluateAssetMarketState('xau').catch(() => null))?.analysis);
+          const newsSc = xauStateNow && xauStateNow.ready ? zaloBot.buildPriceScenarios('xau', xauStateNow) : null;
+          if (newsSc) {
+            newsPriceNote = `\n\n🧭 Kịch bản Vàng quanh tin (Live $${xauStateNow.livePrice.toFixed(2)}):\n${newsSc.newsGoldScenarios}`;
+          }
+        }
         addNotification(
           'NEWS',
           `📰 TIN TỨC KINH TẾ SẮP RA (${timeHint}) — GOLD WAVE`,
-          `Cập nhật lịch tin kinh tế quan trọng sắp công bố${goldLive ? ` (Giá XAU Live: $${goldLive})` : ''}:\n${newsListText}\n\n💡 Chú ý quản trị rủi ro & biến động nến quanh giờ ra tin!`,
+          `Cập nhật lịch tin kinh tế quan trọng sắp công bố${goldLive ? ` (Giá XAU Live: $${goldLive})` : ''}:\n${newsListText}${newsPriceNote}\n\n💡 Chú ý quản trị rủi ro & chờ nến đóng xác nhận mốc giá quanh giờ ra tin!`,
           { topNews: top3, goldPrice: goldLive }
         );
       }
@@ -5132,22 +5157,28 @@ function startServerAITrendPushEngine() {
       if (xau) {
         const price = xau.livePrice;
         const atr = xau.atr || 6.5;
-        const r1 = xau.lastSwingHigh ? Number(xau.lastSwingHigh).toFixed(2) : +(price + atr * 1.5).toFixed(2);
-        const s1 = xau.lastSwingLow ? Number(xau.lastSwingLow).toFixed(2) : +(price - atr * 1.5).toFixed(2);
+        const sc = zaloBot.buildPriceScenarios('xau', xau);
+        const r1 = sc ? sc.lv.r1.toFixed(2) : (xau.lastSwingHigh ? Number(xau.lastSwingHigh).toFixed(2) : +(price + atr * 1.5).toFixed(2));
+        const s1 = sc ? sc.lv.s1.toFixed(2) : (xau.lastSwingLow ? Number(xau.lastSwingLow).toFixed(2) : +(price - atr * 1.5).toFixed(2));
         const mtfTxt = xau.mtf ? xau.mtf.summary : 'N/A';
 
         const vnTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
 
         const btcLine = btc ? `\n₿ BTC/USD: $${btc.livePrice.toLocaleString('en-US')} • ${btc.marketState} (${btc.score}/100)` : '';
         const xagLine = xag ? `\n🥈 XAG/USD: $${xag.livePrice.toFixed(2)} • ${xag.marketState} (${xag.score}/100)` : '';
+        const scenarioLines = sc
+          ? `\n🛡️ Hỗ trợ: $${sc.lv.s1.toFixed(2)} ➔ $${sc.lv.s2.toFixed(2)} ➔ $${sc.lv.s3.toFixed(2)} | 🚧 Kháng cự: $${sc.lv.r1.toFixed(2)} ➔ $${sc.lv.r2.toFixed(2)} ➔ $${sc.lv.r3.toFixed(2)}\n📍 Kịch bản chính: ${sc.primaryScenario}\n🔄 Kịch bản ngược lại: ${sc.counterScenario}`
+          : `\n🚧 Mốc cản Kháng cự: R1 $${r1} | 🛡️ Mốc cản Hỗ trợ: S1 $${s1}`;
 
         const title = `[${vnTime}] 🤖 XU HƯỚNG XAU/USD: $${price.toFixed(2)} — ${xau.marketState}`;
-        const body = `⏰ Cập nhật lúc: ${vnTime} (GMT+7)\n📍 Giá ghi nhận: $${price.toFixed(2)} | Trạng thái: ${xau.marketStateLabel}\n🚧 Mốc cản Kháng cự: R1 $${r1} | 🛡️ Mốc cản Hỗ trợ: S1 $${s1}\n🎯 Điểm chất lượng: ${xau.score}/100 | MTF: ${mtfTxt}${btcLine}${xagLine}\n💡 Giá Vàng biến động liên tục, mở App để theo dõi nến Realtime!`;
+        const body = `⏰ Cập nhật lúc: ${vnTime} (GMT+7)\n📍 Giá ghi nhận: $${price.toFixed(2)} | Trạng thái: ${xau.marketStateLabel}\n🎯 Điểm chất lượng: ${xau.score}/100 | MTF: ${mtfTxt}${scenarioLines}${btcLine}${xagLine}`;
 
         addNotification('TREND', title, body, { price, ema20: xau.ema20, ema50: xau.ema50, atr, r1, s1, score: xau.score, marketState: xau.marketState });
       } else if (btc) {
+        const btcSc = zaloBot.buildPriceScenarios('btc', btc);
+        const btcExtra = btcSc ? `\n📍 Kịch bản chính: ${btcSc.primaryScenario}\n🔄 Kịch bản ngược lại: ${btcSc.counterScenario}` : '';
         const title = `🤖 PHÂN TÍCH GIÁ LIVE BTC $${btc.livePrice.toLocaleString('en-US')} — ${btc.marketState} (${btc.score}/100)`;
-        const body = `〽 Thị trường Vàng đang nghỉ cuối tuần.\n₿ BTC/USD Live: $${btc.livePrice.toLocaleString('en-US')} | ${btc.marketStateLabel} (${btc.score}/100)\n📍 EMA20: $${btc.ema20} | EMA50: $${btc.ema50} | ATR: $${btc.atr}`;
+        const body = `〽 Thị trường Vàng đang nghỉ cuối tuần.\n₿ BTC/USD Live: $${btc.livePrice.toLocaleString('en-US')} | ${btc.marketStateLabel} (${btc.score}/100)\n📍 EMA20: $${btc.ema20} | EMA50: $${btc.ema50} | ATR: $${btc.atr}${btcExtra}`;
         addNotification('TREND', title, body, { btcPrice: btc.livePrice, score: btc.score });
       }
     } catch(e) {
@@ -6027,6 +6058,13 @@ function getSyncTargets() {
       keyFn: item => item && (item.id || (item.email && normalizeEmail(item.email))),
       getArray: () => usersDB,
       applyArray: (arr) => { usersDB.splice(0, usersDB.length, ...arr); }
+    },
+    {
+      filename: 'zalo_bot_db.json',
+      filePath: zaloBot.getSessionFilePath(),
+      isObject: true,
+      getObject: () => zaloBot.getSessionSnapshot(),
+      applyObject: (obj) => zaloBot.applyHydratedSession(obj)
     }
   ];
 }
@@ -6099,7 +6137,8 @@ async function flushGistSync(requestFn = gistHttpsRequest) {
     filesToSync.forEach(filename => {
       const target = targetsByName.get(filename);
       if (!target) return;
-      filesPayload[filename] = { content: JSON.stringify(target.getArray()) };
+      const dataToSave = target.isObject ? target.getObject() : target.getArray();
+      filesPayload[filename] = { content: JSON.stringify(dataToSave) };
     });
 
     if (Object.keys(filesPayload).length === 0) return { ok: true, files: [] };
@@ -6179,6 +6218,28 @@ async function hydrateFromGist(requestFn = gistHttpsRequest) {
         } catch (rawErr) {
           console.warn(`⚠️ [GistSync] Không đọc được raw_url cho ${target.filename}:`, rawErr && rawErr.message ? rawErr.message : rawErr);
         }
+      }
+
+      if (target.isObject) {
+        let remoteObj = null;
+        if (typeof remoteRaw === 'string' && remoteRaw.trim()) {
+          try {
+            const parsedObj = JSON.parse(remoteRaw);
+            if (parsedObj && typeof parsedObj === 'object' && !Array.isArray(parsedObj)) {
+              remoteObj = parsedObj;
+            }
+          } catch (_) {}
+        }
+        if (!remoteObj) {
+          if (target.getObject && target.getObject().credentials) {
+            dirtySyncFiles.add(target.filename);
+          }
+          continue;
+        }
+        if (target.applyObject(remoteObj) && remoteObj.credentials) {
+          totalAddedFromRemote += 1;
+        }
+        continue;
       }
 
       const remoteArr = parseSyncArrayContent(remoteRaw);
@@ -6309,6 +6370,8 @@ if (process.env.GOLD_WAVE_TEST_MODE === '1') {
   process.once('SIGTERM', () => { flushGistSyncBeforeShutdown('SIGTERM'); });
   process.once('SIGINT', () => { flushGistSyncBeforeShutdown('SIGINT'); });
 
+  zaloBot.setOnPersistHook(filePath => scheduleGistSyncForPath(filePath));
+
   (async function bootstrapCloudPersistenceAndEngines() {
     try {
       await Promise.race([
@@ -6320,6 +6383,7 @@ if (process.env.GOLD_WAVE_TEST_MODE === '1') {
     } finally {
       gistHydrationFinished = true;
     }
+    zaloBot.init().catch(err => console.warn('[ZaloBot Init]', err && err.message ? err.message : err));
     startServerSignalEngine();
   })();
 
@@ -6327,7 +6391,6 @@ if (process.env.GOLD_WAVE_TEST_MODE === '1') {
     console.log(`[Gold News & Auth Server] Running on:`);
     console.log(` - Local:   http://localhost:${PORT}`);
     console.log(` - Network: http://192.168.1.100:${PORT}`);
-    zaloBot.init().catch(err => console.warn('[ZaloBot Init]', err && err.message ? err.message : err));
     setInterval(async () => {
       try {
         const newsData = await getNormalizedCalendarData({});
