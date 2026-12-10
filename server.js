@@ -918,6 +918,9 @@ function loadJSON(filePath, defaultData) {
 function saveJSON(filePath, data) {
   try {
     fs.writeFileSync(filePath, JSON.stringify(data), 'utf8');
+    if (typeof scheduleGistSyncForPath === 'function') {
+      scheduleGistSyncForPath(filePath);
+    }
   } catch (e) {}
 }
 
@@ -4979,6 +4982,9 @@ const server = http.createServer(async (req, res) => {
   else if (urlPath === '/api/health') {
     res.writeHead(200);
     res.end(JSON.stringify({ status: 'OK', server: 'Gold News & Auth Server v2.0' }));
+  } else if (urlPath === '/api/sync/status') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(typeof getGistSyncPublicStatus === 'function' ? getGistSyncPublicStatus() : { ok: true, configured: false }));
   } else if (!urlPath.startsWith('/api/')) {
     const MIME_TYPES = {
       '.html': 'text/html; charset=utf-8',
@@ -5222,9 +5228,11 @@ function startServerBotExecutionEngine() {
   }, 5000);
 }
 
-startServerNewsPushEngine();
-startServerAITrendPushEngine();
-startServerBotExecutionEngine();
+if (process.env.GOLD_WAVE_TEST_MODE !== '1') {
+  startServerNewsPushEngine();
+  startServerAITrendPushEngine();
+  startServerBotExecutionEngine();
+}
 
 function formatServerSignalTime(d = new Date()) {
   const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -5780,7 +5788,401 @@ function startServerSignalEngine() {
   setInterval(evaluateServerSignal, 5000); // Quét nhịp nhàng mỗi 5 giây, bảo đảm kết thúc xong mới chạy vòng mới
 }
 
-startServerSignalEngine();
+// ─── GitHub Secret Gist Cloud Persistence (Chống Mất Dữ Liệu Khi Render Redeploy) ───
+const SYNC_GITHUB_TOKEN = (process.env.SYNC_GITHUB_TOKEN || '').trim();
+const SYNC_GIST_ID = (process.env.SYNC_GIST_ID || '').trim();
+const GIST_SYNC_DEBOUNCE_MS = 8000;
+const GIST_SYNC_MAX_WAIT_MS = 30000;
+
+function isGistSyncConfigured() {
+  return Boolean(SYNC_GITHUB_TOKEN && SYNC_GIST_ID);
+}
+
+function parseSyncArrayContent(rawText) {
+  if (typeof rawText !== 'string') return null;
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function normalizeSyncTimestampMs(item) {
+  if (!item || typeof item !== 'object') return 0;
+  const rawTs = item.timestamp !== undefined ? item.timestamp : item.createdAt;
+  if (typeof rawTs === 'number' && Number.isFinite(rawTs)) {
+    return rawTs > 2000000000 ? rawTs : rawTs * 1000;
+  }
+  if (typeof rawTs === 'string' && rawTs.trim()) {
+    const asNum = Number(rawTs);
+    if (Number.isFinite(asNum)) {
+      return asNum > 2000000000 ? asNum : asNum * 1000;
+    }
+    const parsed = Date.parse(rawTs);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+function mergeSyncArrays(remoteArr, localArr, opts = {}) {
+  const keyFn = typeof opts.keyFn === 'function' ? opts.keyFn : (item => item && item.id);
+  const byKey = new Map();
+  const safeLocal = Array.isArray(localArr) ? localArr : [];
+  const safeRemote = Array.isArray(remoteArr) ? remoteArr : [];
+
+  safeLocal.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const key = keyFn(item) || `__local_${idx}`;
+    byKey.set(String(key), item);
+  });
+
+  let addedFromRemote = 0;
+  safeRemote.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const key = String(keyFn(item) || `__remote_${idx}`);
+    if (!byKey.has(key)) addedFromRemote++;
+    byKey.set(key, item);
+  });
+
+  let merged = Array.from(byKey.values());
+  if (opts.sortByTimestamp) {
+    merged.sort((a, b) => normalizeSyncTimestampMs(b) - normalizeSyncTimestampMs(a));
+  }
+  if (opts.maxItems && opts.maxItems > 0 && merged.length > opts.maxItems) {
+    merged = merged.slice(0, opts.maxItems);
+  }
+  return {
+    merged,
+    mergedCount: merged.length,
+    addedFromRemote,
+    remoteCount: safeRemote.length,
+    localCount: safeLocal.length
+  };
+}
+
+function gistHttpsRequest(method, targetUrl, headers, bodyString, redirectCount = 0) {
+  return new Promise((resolve, reject) => {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(targetUrl);
+    } catch (e) {
+      return reject(e);
+    }
+    const reqHeaders = Object.assign({
+      'User-Agent': 'Gold-Wave-Server/1.0',
+      'Accept': 'application/vnd.github+json'
+    }, headers || {});
+    if (bodyString !== undefined && bodyString !== null) {
+      reqHeaders['Content-Type'] = 'application/json; charset=utf-8';
+      reqHeaders['Content-Length'] = Buffer.byteLength(bodyString, 'utf8');
+    }
+
+    const req = https.request({
+      protocol: parsedUrl.protocol,
+      hostname: parsedUrl.hostname,
+      port: parsedUrl.port || 443,
+      path: `${parsedUrl.pathname}${parsedUrl.search}`,
+      method,
+      headers: reqHeaders,
+      timeout: 12000
+    }, (res) => {
+      if (method === 'GET' && [301, 302, 307, 308].includes(res.statusCode) && res.headers.location && redirectCount < 3) {
+        res.resume();
+        const nextUrl = new URL(res.headers.location, targetUrl).toString();
+        return resolve(gistHttpsRequest(method, nextUrl, headers, bodyString, redirectCount + 1));
+      }
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => {
+        resolve({
+          statusCode: res.statusCode || 0,
+          body: Buffer.concat(chunks).toString('utf8')
+        });
+      });
+    });
+
+    req.on('timeout', () => {
+      req.destroy(new Error('GitHub Gist request timeout'));
+    });
+    req.on('error', reject);
+    if (bodyString !== undefined && bodyString !== null) {
+      req.write(bodyString);
+    }
+    req.end();
+  });
+}
+
+let gistHydrationFinished = false;
+let gistDebounceTimer = null;
+let gistMaxWaitTimer = null;
+let gistFlushInFlight = false;
+const dirtySyncFiles = new Set();
+
+const gistSyncState = {
+  lastHydrateAt: null,
+  lastHydrateStatus: 'pending',
+  lastHydratedCount: 0,
+  lastSyncAt: null,
+  lastSyncFiles: [],
+  lastError: null
+};
+
+function getSyncTargets() {
+  return [
+    {
+      filename: 'signals_db.json',
+      filePath: SIGNALS_DB_FILE,
+      sortByTimestamp: true,
+      maxItems: 0,
+      keyFn: item => item && item.id,
+      getArray: () => signalsDB,
+      applyArray: (arr) => { signalsDB.splice(0, signalsDB.length, ...arr); }
+    },
+    {
+      filename: 'server_signals_db.json',
+      filePath: SERVER_SIGNALS_FILE,
+      sortByTimestamp: true,
+      maxItems: 100,
+      keyFn: item => item && item.id,
+      getArray: () => serverSignalsDB,
+      applyArray: (arr) => { serverSignalsDB.splice(0, serverSignalsDB.length, ...arr); }
+    },
+    {
+      filename: 'scalp_signals_db.json',
+      filePath: SCALP_SIGNALS_DB_FILE,
+      sortByTimestamp: true,
+      maxItems: 0,
+      keyFn: item => item && item.id,
+      getArray: () => scalpSignalsDB,
+      applyArray: (arr) => { scalpSignalsDB.splice(0, scalpSignalsDB.length, ...arr); }
+    },
+    {
+      filename: 'notifications_db.json',
+      filePath: NOTIFICATIONS_FILE,
+      sortByTimestamp: true,
+      maxItems: 100,
+      keyFn: item => item && item.id,
+      getArray: () => notificationsDB,
+      applyArray: (arr) => { notificationsDB.splice(0, notificationsDB.length, ...arr); }
+    },
+    {
+      filename: 'users_db.json',
+      filePath: USERS_FILE,
+      sortByTimestamp: false,
+      maxItems: 0,
+      keyFn: item => item && (item.id || (item.email && normalizeEmail(item.email))),
+      getArray: () => usersDB,
+      applyArray: (arr) => { usersDB.splice(0, usersDB.length, ...arr); }
+    }
+  ];
+}
+
+function getGistSyncPublicStatus() {
+  return {
+    ok: true,
+    configured: isGistSyncConfigured(),
+    gistIdSet: Boolean(SYNC_GIST_ID),
+    hydrationFinished: gistHydrationFinished,
+    lastHydrateAt: gistSyncState.lastHydrateAt,
+    lastHydrateStatus: gistSyncState.lastHydrateStatus,
+    lastHydratedCount: gistSyncState.lastHydratedCount,
+    lastSyncAt: gistSyncState.lastSyncAt,
+    lastSyncFiles: gistSyncState.lastSyncFiles,
+    lastError: gistSyncState.lastError,
+    pendingFilesCount: dirtySyncFiles.size,
+    counts: {
+      signals: Array.isArray(signalsDB) ? signalsDB.length : 0,
+      serverSignals: Array.isArray(serverSignalsDB) ? serverSignalsDB.length : 0,
+      scalpSignals: Array.isArray(scalpSignalsDB) ? scalpSignalsDB.length : 0,
+      notifications: Array.isArray(notificationsDB) ? notificationsDB.length : 0,
+      users: Array.isArray(usersDB) ? usersDB.length : 0
+    }
+  };
+}
+
+function clearGistTimers() {
+  if (gistDebounceTimer) {
+    clearTimeout(gistDebounceTimer);
+    gistDebounceTimer = null;
+  }
+  if (gistMaxWaitTimer) {
+    clearTimeout(gistMaxWaitTimer);
+    gistMaxWaitTimer = null;
+  }
+}
+
+function scheduleGistSyncImmediate(delayMs = GIST_SYNC_DEBOUNCE_MS) {
+  if (!isGistSyncConfigured() || dirtySyncFiles.size === 0) return;
+  if (gistDebounceTimer) clearTimeout(gistDebounceTimer);
+  gistDebounceTimer = setTimeout(() => {
+    flushGistSync().catch(() => {});
+  }, delayMs);
+  if (!gistMaxWaitTimer) {
+    gistMaxWaitTimer = setTimeout(() => {
+      flushGistSync().catch(() => {});
+    }, GIST_SYNC_MAX_WAIT_MS);
+  }
+}
+
+function scheduleGistSyncForPath(filePath) {
+  if (!gistHydrationFinished || !isGistSyncConfigured()) return;
+  const target = getSyncTargets().find(t => t.filePath === filePath);
+  if (!target) return;
+  dirtySyncFiles.add(target.filename);
+  scheduleGistSyncImmediate(GIST_SYNC_DEBOUNCE_MS);
+}
+
+async function flushGistSync(requestFn = gistHttpsRequest) {
+  if (!isGistSyncConfigured() || dirtySyncFiles.size === 0 || gistFlushInFlight) return { skipped: true };
+  clearGistTimers();
+  gistFlushInFlight = true;
+  const filesToSync = Array.from(dirtySyncFiles);
+  dirtySyncFiles.clear();
+
+  try {
+    const targetsByName = new Map(getSyncTargets().map(t => [t.filename, t]));
+    const filesPayload = {};
+    filesToSync.forEach(filename => {
+      const target = targetsByName.get(filename);
+      if (!target) return;
+      filesPayload[filename] = { content: JSON.stringify(target.getArray()) };
+    });
+
+    if (Object.keys(filesPayload).length === 0) return { ok: true, files: [] };
+
+    const apiUrl = `https://api.github.com/gists/${encodeURIComponent(SYNC_GIST_ID)}`;
+    const res = await requestFn('PATCH', apiUrl, {
+      'Authorization': `Bearer ${SYNC_GITHUB_TOKEN}`,
+      'X-GitHub-Api-Version': '2022-11-28'
+    }, JSON.stringify({ files: filesPayload }));
+
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      gistSyncState.lastSyncAt = new Date().toISOString();
+      gistSyncState.lastSyncFiles = Object.keys(filesPayload);
+      gistSyncState.lastError = null;
+      console.log(`☁️ [GistSync] Đã đồng bộ ${gistSyncState.lastSyncFiles.join(', ')} lên Secret Gist.`);
+      return { ok: true, files: gistSyncState.lastSyncFiles };
+    }
+
+    const errMsg = `GitHub Gist PATCH HTTP ${res.statusCode}`;
+    gistSyncState.lastError = errMsg;
+    filesToSync.forEach(f => dirtySyncFiles.add(f));
+    console.warn(`⚠️ [GistSync] ${errMsg}`);
+    return { ok: false, error: errMsg };
+  } catch (err) {
+    const errMsg = err && err.message ? err.message : String(err);
+    gistSyncState.lastError = errMsg;
+    filesToSync.forEach(f => dirtySyncFiles.add(f));
+    console.warn(`⚠️ [GistSync] Lỗi đồng bộ: ${errMsg}`);
+    return { ok: false, error: errMsg };
+  } finally {
+    gistFlushInFlight = false;
+    if (dirtySyncFiles.size > 0 && gistHydrationFinished) {
+      scheduleGistSyncImmediate(GIST_SYNC_DEBOUNCE_MS);
+    }
+  }
+}
+
+async function hydrateFromGist(requestFn = gistHttpsRequest) {
+  if (!isGistSyncConfigured()) {
+    gistHydrationFinished = true;
+    gistSyncState.lastHydrateAt = new Date().toISOString();
+    gistSyncState.lastHydrateStatus = 'skipped (not configured)';
+    return { ok: true, skipped: true };
+  }
+
+  try {
+    const apiUrl = `https://api.github.com/gists/${encodeURIComponent(SYNC_GIST_ID)}`;
+    const authHeaders = {
+      'Authorization': `Bearer ${SYNC_GITHUB_TOKEN}`,
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    const res = await requestFn('GET', apiUrl, authHeaders, null);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      const errMsg = `GitHub Gist GET HTTP ${res.statusCode}`;
+      gistSyncState.lastHydrateAt = new Date().toISOString();
+      gistSyncState.lastHydrateStatus = 'error';
+      gistSyncState.lastError = errMsg;
+      gistHydrationFinished = true;
+      console.warn(`⚠️ [GistSync] ${errMsg} — tiếp tục dùng dữ liệu local.`);
+      return { ok: false, error: errMsg };
+    }
+
+    const gistJson = JSON.parse(res.body || '{}');
+    const gistFiles = (gistJson && gistJson.files) || {};
+    const targets = getSyncTargets();
+    let totalAddedFromRemote = 0;
+
+    for (const target of targets) {
+      const fileEntry = gistFiles[target.filename];
+      let remoteRaw = fileEntry && typeof fileEntry.content === 'string' ? fileEntry.content : null;
+      if (fileEntry && fileEntry.truncated && fileEntry.raw_url) {
+        try {
+          const rawRes = await requestFn('GET', fileEntry.raw_url, authHeaders, null);
+          if (rawRes.statusCode >= 200 && rawRes.statusCode < 300) {
+            remoteRaw = rawRes.body;
+          }
+        } catch (rawErr) {
+          console.warn(`⚠️ [GistSync] Không đọc được raw_url cho ${target.filename}:`, rawErr && rawErr.message ? rawErr.message : rawErr);
+        }
+      }
+
+      const remoteArr = parseSyncArrayContent(remoteRaw);
+      const localArr = target.getArray();
+      if (!remoteArr) {
+        if (remoteRaw !== null) {
+          console.log(`🧹 [GistSync] File ${target.filename} trên Gist chưa đúng chuẩn JSON mảng — sẽ ghi đè sạch dữ liệu.`);
+        }
+        dirtySyncFiles.add(target.filename);
+        continue;
+      }
+
+      const mergeResult = mergeSyncArrays(remoteArr, localArr, target);
+      target.applyArray(mergeResult.merged);
+      totalAddedFromRemote += mergeResult.addedFromRemote;
+
+      try {
+        fs.writeFileSync(target.filePath, JSON.stringify(mergeResult.merged), 'utf8');
+      } catch (_) {}
+
+      if (mergeResult.mergedCount !== mergeResult.remoteCount) {
+        dirtySyncFiles.add(target.filename);
+      }
+    }
+
+    gistHydrationFinished = true;
+    gistSyncState.lastHydrateAt = new Date().toISOString();
+    gistSyncState.lastHydrateStatus = 'ok';
+    gistSyncState.lastHydratedCount = totalAddedFromRemote;
+    gistSyncState.lastError = null;
+    console.log(`☁️ [GistSync] Khôi phục hoàn tất (+${totalAddedFromRemote} bản ghi mới từ Secret Gist). Tổng signals=${signalsDB.length}`);
+
+    if (dirtySyncFiles.size > 0) {
+      scheduleGistSyncImmediate(1500);
+    }
+    return { ok: true, addedFromRemote: totalAddedFromRemote };
+  } catch (err) {
+    const errMsg = err && err.message ? err.message : String(err);
+    gistHydrationFinished = true;
+    gistSyncState.lastHydrateAt = new Date().toISOString();
+    gistSyncState.lastHydrateStatus = 'error';
+    gistSyncState.lastError = errMsg;
+    console.warn(`⚠️ [GistSync] Lỗi hydrate khi khởi động: ${errMsg}`);
+    return { ok: false, error: errMsg };
+  }
+}
+
+async function flushGistSyncBeforeShutdown(sig) {
+  clearGistTimers();
+  if (dirtySyncFiles.size > 0 && isGistSyncConfigured()) {
+    console.log(`☁️ [GistSync] Nhận ${sig}, đang lưu khẩn ${dirtySyncFiles.size} file lên Secret Gist...`);
+    await Promise.race([flushGistSync(), new Promise(resolve => setTimeout(resolve, 4000))]);
+  }
+  process.exit(0);
+}
 
 // Zero-Latency SSE Realtime Price Engine: Tự động phát giá Live Spot mỗi 2s xuống toàn bộ Client
 let lastBroadcastPrices = { XAU: 0, BTC: 0, XAG: 0 };
@@ -5805,19 +6207,6 @@ async function tickLivePriceBroadcaster() {
     }
   } catch(e) {}
 }
-setTimeout(tickLivePriceBroadcaster, 400);
-setInterval(tickLivePriceBroadcaster, 2000); // 2000ms nhịp ổn định chống rate-limit IP Render
-
-// SSE Heartbeat mỗi 20s để chống Cloudflare 524 Timeout
-setInterval(() => {
-  if (Array.isArray(sseClients) && sseClients.length > 0) {
-    sseClients.forEach(c => {
-      try {
-        c.res.write(': heartbeat\n\n');
-      } catch(e) {}
-    });
-  }
-}, 20000);
 
 // 24/7 Keep-Alive Watchdog: Tự động ping external URL mỗi 7 phút để chống Render Free Tier ngủ gật (15 min inactivity spin down)
 const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL || 'https://gold-wave-terminal-kf8k.onrender.com';
@@ -5834,19 +6223,65 @@ function keepServerAlive() {
     console.warn(`[Keep-Alive Watchdog] Exception: ${e.message}`);
   }
 }
-setInterval(keepServerAlive, 7 * 60 * 1000); // 7 phút/lần (ngăn Render sleep sau 15 phút)
-setTimeout(keepServerAlive, 15 * 1000); // Lần đầu sau 15s khởi động
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[Gold News & Auth Server] Running on:`);
-  console.log(` - Local:   http://localhost:${PORT}`);
-  console.log(` - Network: http://192.168.1.100:${PORT}`);
-  zaloBot.init().catch(err => console.warn('[ZaloBot Init]', err && err.message ? err.message : err));
-  setInterval(async () => {
+if (process.env.GOLD_WAVE_TEST_MODE === '1') {
+  module.exports = {
+    parseSyncArrayContent,
+    normalizeSyncTimestampMs,
+    mergeSyncArrays,
+    hydrateFromGist,
+    flushGistSync,
+    getGistSyncPublicStatus,
+    scheduleGistSyncForPath,
+    getSyncTargets,
+    dirtySyncFiles
+  };
+} else {
+  setTimeout(tickLivePriceBroadcaster, 400);
+  setInterval(tickLivePriceBroadcaster, 2000); // 2000ms nhịp ổn định chống rate-limit IP Render
+
+  // SSE Heartbeat mỗi 20s để chống Cloudflare 524 Timeout
+  setInterval(() => {
+    if (Array.isArray(sseClients) && sseClients.length > 0) {
+      sseClients.forEach(c => {
+        try {
+          c.res.write(': heartbeat\n\n');
+        } catch(e) {}
+      });
+    }
+  }, 20000);
+
+  setInterval(keepServerAlive, 7 * 60 * 1000); // 7 phút/lần (ngăn Render sleep sau 15 phút)
+  setTimeout(keepServerAlive, 15 * 1000); // Lần đầu sau 15s khởi động
+
+  process.once('SIGTERM', () => { flushGistSyncBeforeShutdown('SIGTERM'); });
+  process.once('SIGINT', () => { flushGistSyncBeforeShutdown('SIGINT'); });
+
+  (async function bootstrapCloudPersistenceAndEngines() {
     try {
-      const newsData = await getNormalizedCalendarData({});
-      zaloBot.checkScheduledDigests({ states: latestMarketStates, newsData, isGoldMarketOpen: isGoldMarketOpen() });
-    } catch (_) {}
-  }, 60 * 1000);
-});
+      await Promise.race([
+        hydrateFromGist(),
+        new Promise(resolve => setTimeout(() => resolve({ timedOut: true }), 6000))
+      ]);
+    } catch (err) {
+      console.warn('[GistSync Boot] Tiếp tục khởi động sau cảnh báo:', err && err.message ? err.message : err);
+    } finally {
+      gistHydrationFinished = true;
+    }
+    startServerSignalEngine();
+  })();
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`[Gold News & Auth Server] Running on:`);
+    console.log(` - Local:   http://localhost:${PORT}`);
+    console.log(` - Network: http://192.168.1.100:${PORT}`);
+    zaloBot.init().catch(err => console.warn('[ZaloBot Init]', err && err.message ? err.message : err));
+    setInterval(async () => {
+      try {
+        const newsData = await getNormalizedCalendarData({});
+        zaloBot.checkScheduledDigests({ states: latestMarketStates, newsData, isGoldMarketOpen: isGoldMarketOpen() });
+      } catch (_) {}
+    }, 60 * 1000);
+  });
+}
 
