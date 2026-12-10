@@ -664,10 +664,14 @@
       const strongEma50RejBuy = recentTouchEma50Buy && ema50Sloped && isBullCandle && body >= atr * 0.45 && bar.close > ema50;
       const strongEma50RejSell = recentTouchEma50Sell && ema50Sloped && isBearCandle && body >= atr * 0.45 && bar.close < ema50;
 
+      const barSpan = Math.max(1e-9, bar.high - bar.low);
+      const closeInUpperHalf = (bar.close - bar.low) / barSpan >= 0.50;
+      const closeInLowerHalf = (bar.high - bar.close) / barSpan >= 0.50;
+
       if (isBuy) {
         if (isBullCandle && bar.close > ema20 && (bar.close > prevBar.high || body >= atr * 0.35 || bullishRejection)) {
           breakdown.candleConfirm = 10;
-        } else if ((isBullCandle && bar.close > ema20) || bullishRejection || strongEma50RejBuy) {
+        } else if ((isBullCandle && bar.close > ema20) || bullishRejection || strongEma50RejBuy || ((touched20 || touched50) && bar.close > ema20 && (closeInUpperHalf || livePrice > bar.high))) {
           breakdown.candleConfirm = 8;
         } else if (bar.close > ema20) {
           breakdown.candleConfirm = 4;
@@ -675,7 +679,7 @@
       } else {
         if (isBearCandle && bar.close < ema20 && (bar.close < prevBar.low || body >= atr * 0.35 || bearishRejection)) {
           breakdown.candleConfirm = 10;
-        } else if ((isBearCandle && bar.close < ema20) || bearishRejection || strongEma50RejSell) {
+        } else if ((isBearCandle && bar.close < ema20) || bearishRejection || strongEma50RejSell || ((touched20 || touched50) && bar.close < ema20 && (closeInLowerHalf || livePrice < bar.low))) {
           breakdown.candleConfirm = 8;
         } else if (bar.close < ema20) {
           breakdown.candleConfirm = 4;
@@ -796,7 +800,9 @@
 
     const isAsianSession = assetCfg.session === 'ASIAN';
     const effectiveMinD = +(assetCfg.minD + (isAsianSession ? 0.08 : 0)).toFixed(2);
-    const dRatioOK = rangeReversal ? true : (dRatio >= effectiveMinD);
+    const effectiveMaxD = assetCfg.waveType === 'SCALP' ? 2.0 : 2.4;
+    const dTooStretched = !rangeReversal && (dRatio > effectiveMaxD);
+    const dRatioOK = rangeReversal ? true : (dRatio >= effectiveMinD && !dTooStretched);
 
     // Bắt buộc cấu trúc sóng đúng chiều xu hướng (HH/HL hoặc BOS_BULL cho BUY; LH/LL hoặc BOS_BEAR cho SELL)
     // Loại bỏ việc cho phép vào lệnh khi cấu trúc MIXED dễ dính đỉnh/đáy đảo chiều
@@ -893,11 +899,12 @@
     const entryStretchCap = isAsianSession ? 1.05 : 1.15;
     const entryTooFarFromEma = !rangeReversal && !isBreakoutUp && !isBreakoutDown && (stretchATR > entryStretchCap);
 
-    // Nến đóng cửa xác nhận lực đẩy/từ chối đúng chiều BUY/SELL (không vào khi nến vừa đóng đi ngược)
+    // Nến đóng cửa xác nhận lực đẩy/từ chối đúng chiều BUY/SELL (hoặc giá live đã phá hẳn cực trị nến hồi sát EMA)
     const barRange = Math.max(1e-9, Number(bar.high) - Number(bar.low));
+    const pullbackBreak = (best.touched20 || best.touched50) && (dirIsBuy ? livePrice > bar.high : livePrice < bar.low);
     const candleDirConfirm = dirIsBuy
-      ? (bar.close > bar.open || (bar.close - bar.low) / barRange >= 0.55)
-      : (bar.close < bar.open || (bar.high - bar.close) / barRange >= 0.55);
+      ? (bar.close > bar.open || (bar.close - bar.low) / barRange >= 0.50 || pullbackBreak)
+      : (bar.close < bar.open || (bar.high - bar.close) / barRange >= 0.50 || pullbackBreak);
 
     const trendEmitOK =
       !isChop &&
@@ -934,7 +941,8 @@
     if (!supertrendOK && stClosed) blockReasons.push(`Supertrend(10,3) đang ${stClosed.dir === 1 ? 'Xanh TĂNG' : 'Đỏ GIẢM'} ($${stClosed.value.toFixed(dec)}) — chưa đồng thuận ${activeDirection} cùng EMA`);
     if (slStructTooWide) blockReasons.push(`SL cấu trúc (${rawSlDist.toFixed(dec)}) vượt xa trần an toàn (${assetCfg.maxSl}) — đứng ngoài tránh bị râu quét SL giữa vùng nhiễu`);
     else if (slTooWide) blockReasons.push(`Giá cách EMA20 quá xa (${ema50AnchorDist.toFixed(dec)} > trần SL ${assetCfg.maxSl}) -> Chờ giá hồi sát EMA hơn`);
-    if (!dRatioOK) blockReasons.push(`Khoảng cách EMA hẹp (D=${dRatio} < ${effectiveMinD} chuẩn ${assetCfg.key.toUpperCase()})`);
+    if (dTooStretched) blockReasons.push(`EMA20 dãn quá căng (D=${dRatio} > ${effectiveMaxD}) — Chặn mua/bán cuối sóng`);
+    else if (!dRatioOK) blockReasons.push(`Khoảng cách EMA hẹp (D=${dRatio} < ${effectiveMinD} chuẩn ${assetCfg.key.toUpperCase()})`);
     if (overextended) blockReasons.push(`Giá cách EMA20 quá xa (${stretchATR}x ATR > ${assetCfg.maxStretchAtr}x) -> Chặn đu đỉnh/đáy`);
     else if (entryTooFarFromEma) blockReasons.push(`Chờ giá hồi về sát vùng đệm EMA20 hơn (${stretchATR}x ATR > ${entryStretchCap}x) để giữ SL gọn an toàn`);
     if (!best.crossGuardPassed && !rangeReversal) blockReasons.push('Giao cắt EMA20/50 chưa qua kiểm chứng 5 bước');
