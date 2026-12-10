@@ -3397,7 +3397,12 @@ async function evaluateAssetMarketState(assetKey) {
     const h1Tf = analysis5m.mtf && analysis5m.mtf.tfs ? analysis5m.mtf.tfs.h1 : null;
     const h1Dir = h1Tf ? h1Tf.dir : 'NEUTRAL';
     const h1Missing = !h1Tf || h1Dir === 'NEUTRAL';
-    const h1AlignedOrCleanMissing = (h1Dir === expectedBias) || (h1Missing && analysis5m.score >= 88 && mtfAlignedOk);
+    const h1TransitionBias = expectedBias === 'BULL' ? 'WEAK_BEAR' : 'WEAK_BULL';
+    const vnHourNow = new Date(Date.now() + 7 * 3600000).getUTCHours();
+    const isAsianNow = vnHourNow >= 6 && vnHourNow < 14;
+    const h1AlignedOrCleanMissing = (h1Dir === expectedBias) ||
+      (!isAsianNow && h1Dir === h1TransitionBias && analysis5m.score >= 86 && mtfAlignedOk) ||
+      (h1Missing && analysis5m.score >= 88 && mtfAlignedOk);
     const m15StOpposing = !!(analysis && analysis.supertrend && analysis.supertrend.dir && analysis.supertrend.dir !== expectedBias);
 
     if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 86 && mtfAlignedOk && m5StructValid && h1AlignedOrCleanMissing && !m15StOpposing) {
