@@ -2986,6 +2986,7 @@ const serverMtfCache = {
   xau: null,
   btc: null,
   xag: null,
+  updatedAt: { xau: 0, btc: 0, xag: 0 },
   lastFetch: 0
 };
 
@@ -3055,34 +3056,60 @@ async function fetchTradingViewMTF() {
       queryTvMtfScanner('/crypto/scan', ['BINANCE:BTCUSDT', 'COINBASE:BTCUSD'])
     ]);
 
-    const parseRow = (d) => ({
-      price: Number(d[0]),
-      m5:  { price: Number(d[0]), ema20: Number(d[1]), ema50: Number(d[2]), atr: Number(d[3]) },
-      m15: { price: Number(d[0]), ema20: Number(d[4]), ema50: Number(d[5]), atr: Number(d[6]) },
-      m30: { price: Number(d[0]), ema20: Number(d[7]), ema50: Number(d[8]) },
-      h1:  { price: Number(d[0]), ema20: Number(d[9]), ema50: Number(d[10]) }
-    });
+    const numOrNull = (v) => (v !== null && v !== undefined && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
+    const parseRow = (d) => {
+      const c = numOrNull(d[0]);
+      if (!c) return null;
+      const makePair = (e20, e50, atrVal) => {
+        const a = numOrNull(e20);
+        const b = numOrNull(e50);
+        if (!a || !b) return null;
+        const out = { price: c, ema20: a, ema50: b };
+        if (atrVal !== undefined && numOrNull(atrVal)) out.atr = numOrNull(atrVal);
+        return out;
+      };
+      return {
+        price: c,
+        m5: makePair(d[1], d[2], d[3]),
+        m15: makePair(d[4], d[5], d[6]),
+        m30: makePair(d[7], d[8]),
+        h1: makePair(d[9], d[10])
+      };
+    };
+
+    const canUpdate = (assetKey, isPrimary) => isPrimary || !serverMtfCache[assetKey] || (now - (serverMtfCache.updatedAt[assetKey] || 0) > 60000);
+    let gotAny = false;
 
     if (cfdRes && Array.isArray(cfdRes.data)) {
       cfdRes.data.forEach(item => {
         if (!item || !item.s || !Array.isArray(item.d) || item.d.length < 11) return;
-        if (item.s === 'TVC:GOLD' || (item.s === 'OANDA:XAUUSD' && !serverMtfCache.xau)) {
-          serverMtfCache.xau = parseRow(item.d);
+        const parsed = parseRow(item.d);
+        if (!parsed) return;
+        if ((item.s === 'TVC:GOLD' || item.s === 'OANDA:XAUUSD') && canUpdate('xau', item.s === 'TVC:GOLD')) {
+          serverMtfCache.xau = parsed;
+          serverMtfCache.updatedAt.xau = now;
+          gotAny = true;
         }
-        if (item.s === 'TVC:SILVER' || (item.s === 'OANDA:XAGUSD' && !serverMtfCache.xag)) {
-          serverMtfCache.xag = parseRow(item.d);
+        if ((item.s === 'TVC:SILVER' || item.s === 'OANDA:XAGUSD') && canUpdate('xag', item.s === 'TVC:SILVER')) {
+          serverMtfCache.xag = parsed;
+          serverMtfCache.updatedAt.xag = now;
+          gotAny = true;
         }
       });
     }
     if (cryptoRes && Array.isArray(cryptoRes.data)) {
       cryptoRes.data.forEach(item => {
         if (!item || !item.s || !Array.isArray(item.d) || item.d.length < 11) return;
-        if (item.s === 'BINANCE:BTCUSDT' || (item.s === 'COINBASE:BTCUSD' && !serverMtfCache.btc)) {
-          serverMtfCache.btc = parseRow(item.d);
+        const parsed = parseRow(item.d);
+        if (!parsed) return;
+        if ((item.s === 'BINANCE:BTCUSDT' || item.s === 'COINBASE:BTCUSD') && canUpdate('btc', item.s === 'BINANCE:BTCUSDT')) {
+          serverMtfCache.btc = parsed;
+          serverMtfCache.updatedAt.btc = now;
+          gotAny = true;
         }
       });
     }
-    serverMtfCache.lastFetch = now;
+    if (gotAny) serverMtfCache.lastFetch = now;
   } catch (e) {}
   return serverMtfCache;
 }
@@ -3284,22 +3311,44 @@ async function evaluateAssetMarketState(assetKey) {
   const ohlc = await getServerOHLCBars(key, livePrice);
   const newsGuard = getActiveNewsGuard(key);
 
-  // Build MTF context preferring live TradingView MTF EMAs, with aggregated bar fallback
-  let mtfContext = tvMtf ? tvMtf[key] : null;
-  if (!mtfContext && ohlc.bars15m.length >= 55) {
-    const getLastPair = (arr) => {
-      if (!arr || arr.length < 52) return null;
-      const e20 = EMA50Engine.calculateEMAArray(arr, 20);
-      const e50 = EMA50Engine.calculateEMAArray(arr, 50);
-      const idx = Math.max(0, arr.length - 2);
-      return { price: arr[idx].close, ema20: e20[idx], ema50: e50[idx] };
-    };
+  const getLastPair = (arr) => {
+    if (!arr || arr.length < 22) return null;
+    const e20 = EMA50Engine.calculateEMAArray(arr, 20);
+    const slowPeriod = Math.min(50, arr.length - 1);
+    const e50 = EMA50Engine.calculateEMAArray(arr, slowPeriod);
+    const idx = Math.max(0, arr.length - 2);
+    return { price: livePrice || arr[idx].close, ema20: e20[idx], ema50: e50[idx] };
+  };
+
+  // Chỉ dùng TradingView MTF khi còn tươi (<= 3 phút) VÀ khớp giá Spot thực tế (lệch <= 0.4%), tránh đóng băng MTF cũ!
+  const rawTv = tvMtf && tvMtf[key] ? tvMtf[key] : null;
+  const tvUpdatedAt = tvMtf && tvMtf.updatedAt ? (tvMtf.updatedAt[key] || 0) : 0;
+  const tvFresh = tvUpdatedAt > 0 && (Date.now() - tvUpdatedAt <= 180000);
+  const tvPriceAligned = !(livePrice > 0 && rawTv && rawTv.price > 0 && (Math.abs(rawTv.price - livePrice) / livePrice > 0.004));
+
+  let mtfContext = (rawTv && tvFresh && tvPriceAligned)
+    ? {
+        price: livePrice || rawTv.price,
+        m5: rawTv.m5 ? { ...rawTv.m5, price: livePrice || rawTv.m5.price } : null,
+        m15: rawTv.m15 ? { ...rawTv.m15, price: livePrice || rawTv.m15.price } : null,
+        m30: rawTv.m30 ? { ...rawTv.m30, price: livePrice || rawTv.m30.price } : null,
+        h1: rawTv.h1 ? { ...rawTv.h1, price: livePrice || rawTv.h1.price } : null
+      }
+    : null;
+
+  if (!mtfContext && ohlc.bars15m.length >= 22) {
     mtfContext = {
+      price: livePrice,
       m5: getLastPair(ohlc.bars5m),
       m15: getLastPair(ohlc.bars15m),
       m30: getLastPair(ohlc.bars30m),
       h1: getLastPair(ohlc.bars1h)
     };
+  } else if (mtfContext) {
+    if (!mtfContext.m5) mtfContext.m5 = getLastPair(ohlc.bars5m);
+    if (!mtfContext.m15) mtfContext.m15 = getLastPair(ohlc.bars15m);
+    if (!mtfContext.m30) mtfContext.m30 = getLastPair(ohlc.bars30m);
+    if (!mtfContext.h1) mtfContext.h1 = getLastPair(ohlc.bars1h);
   }
 
   // Đánh giá đa khung 2 tầng sóng (Dual-Wave Architecture):
@@ -3323,9 +3372,6 @@ async function evaluateAssetMarketState(assetKey) {
 
   // TẦNG 2: SÓNG NHỎ (Scalp Wave / Micro Pullback - Khung M5)
   // Khi Sóng Lớn M15 chưa sẵn sàng, kích hoạt Sóng Nhỏ M5 để nhạy bén bắt nhịp hồi nhanh:
-  // 1. Điểm số M5 đạt chuẩn cao (Score >= 78)
-  // 2. Không xung đột với xu hướng lớn H1/M30 (H1 & M30 đồng thuận, alignedCount >= 3, không xung đột)
-  // 3. Cấu trúc M5 rõ nét (HH/HL hoặc BOS_BULL cho BUY; LH/LL hoặc BOS_BEAR cho SELL; hoặc Score >= 80)
   if (ohlc.bars5m.length >= 56 && (!analysis.shouldEmit) && !newsGuard.active) {
     const analysis5m = EMA50Engine.analyze(ohlc.bars5m, {
       asset: key,
@@ -3345,11 +3391,13 @@ async function evaluateAssetMarketState(assetKey) {
     ));
     const mtfAlignedOk = analysis5m.mtf && analysis5m.mtf.alignedCount >= 3 && !analysis5m.mtf.conflict;
     const expectedBias = analysis5m.direction === 'BUY' ? 'BULL' : 'BEAR';
-    const h1Dir = analysis5m.mtf && analysis5m.mtf.tfs && analysis5m.mtf.tfs.h1 ? analysis5m.mtf.tfs.h1.dir : 'NEUTRAL';
-    const h1AlignedStrict = h1Dir === expectedBias;
+    const h1Tf = analysis5m.mtf && analysis5m.mtf.tfs ? analysis5m.mtf.tfs.h1 : null;
+    const h1Dir = h1Tf ? h1Tf.dir : 'NEUTRAL';
+    const h1Missing = !h1Tf || h1Dir === 'NEUTRAL';
+    const h1AlignedOrCleanMissing = (h1Dir === expectedBias) || (h1Missing && analysis5m.score >= 88 && mtfAlignedOk);
     const m15StOpposing = !!(analysis && analysis.supertrend && analysis.supertrend.dir && analysis.supertrend.dir !== expectedBias);
 
-    if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 86 && mtfAlignedOk && m5StructValid && h1AlignedStrict && !m15StOpposing) {
+    if (analysis5m.ready && analysis5m.shouldEmit && analysis5m.score >= 86 && mtfAlignedOk && m5StructValid && h1AlignedOrCleanMissing && !m15StOpposing) {
       analysis = {
         ...analysis5m,
         waveType: 'SCALP',
