@@ -2496,7 +2496,7 @@ function parseRequestBody(req) {
   });
 }
 
-let isFetchingMarketPrices = false;
+let inflightMarketPricesPromise = null;
 let tvMarketPricesCache = {
   XAU: {
     price: 3636.50,
@@ -2506,7 +2506,8 @@ let tvMarketPricesCache = {
     low: 3608.67,
     open: 3653.50,
     symbol: 'OANDA:XAUUSD',
-    lastUpdated: Date.now()
+    isSeedFallback: true,
+    lastUpdated: 0
   },
   BTC: {
     price: 59071.00,
@@ -2516,7 +2517,8 @@ let tvMarketPricesCache = {
     low: 58700.00,
     open: 59874.00,
     symbol: 'BINANCE:BTCUSDT',
-    lastUpdated: Date.now()
+    isSeedFallback: true,
+    lastUpdated: 0
   },
   XAG: {
     price: 43.42,
@@ -2526,7 +2528,8 @@ let tvMarketPricesCache = {
     low: 42.70,
     open: 43.73,
     symbol: 'OANDA:XAGUSD',
-    lastUpdated: Date.now()
+    isSeedFallback: true,
+    lastUpdated: 0
   },
   DXY: {
     price: 104.39,
@@ -2536,9 +2539,10 @@ let tvMarketPricesCache = {
     low: 103.98,
     open: 104.04,
     symbol: 'TVC:DXY',
-    lastUpdated: Date.now()
+    isSeedFallback: true,
+    lastUpdated: 0
   },
-  lastUpdated: Date.now()
+  lastUpdated: 0
 };
 
 let tvGoldDataCache = tvMarketPricesCache.XAU;
@@ -2799,14 +2803,13 @@ let tvScannerCooldownUntil = 0;
 
 async function fetchTradingViewAllPrices() {
   const now = Date.now();
-  if (tvMarketPricesCache.lastUpdated > 0 && now - tvMarketPricesCache.lastUpdated < 1800) {
+  if (tvMarketPricesCache.lastUpdated > 0 && !tvMarketPricesCache.XAU?.isSeedFallback && now - tvMarketPricesCache.lastUpdated < 1800) {
     return tvMarketPricesCache;
   }
-  if (isFetchingMarketPrices) {
-    return tvMarketPricesCache;
+  if (inflightMarketPricesPromise) {
+    return inflightMarketPricesPromise;
   }
-  isFetchingMarketPrices = true;
-
+  inflightMarketPricesPromise = (async () => {
   try {
     let hasTvGold = false;
     let hasTvSilver = false;
@@ -2938,35 +2941,48 @@ async function fetchTradingViewAllPrices() {
     ]);
 
     const updatedAt = Date.now();
+    let anyLiveUpdate = hasTvGold || hasTvSilver || hasTvBtc;
 
     if (!hasTvGold && liveGoldDirect && liveGoldDirect.price > 0) {
       tvMarketPricesCache.XAU = {
         ...liveGoldDirect,
+        isSeedFallback: false,
         lastUpdated: updatedAt
       };
       tvGoldDataCache = tvMarketPricesCache.XAU;
+      anyLiveUpdate = true;
     }
 
     if (!hasTvSilver && liveSilverDirect && liveSilverDirect.price > 0) {
       tvMarketPricesCache.XAG = {
         ...liveSilverDirect,
+        isSeedFallback: false,
         lastUpdated: updatedAt
       };
+      anyLiveUpdate = true;
     }
 
     if (!hasTvBtc && liveBtcDirect && liveBtcDirect.price > 0) {
       tvMarketPricesCache.BTC = {
         ...liveBtcDirect,
+        isSeedFallback: false,
         lastUpdated: updatedAt
       };
+      anyLiveUpdate = true;
+    }
+
+    if (anyLiveUpdate) {
+      tvMarketPricesCache.lastUpdated = updatedAt;
     }
   } catch(e) {}
   finally {
-    isFetchingMarketPrices = false;
+    inflightMarketPricesPromise = null;
   }
 
-  tvMarketPricesCache.lastUpdated = Date.now();
   return tvMarketPricesCache;
+  })();
+
+  return inflightMarketPricesPromise;
 }
 
 function fetchTradingViewGoldPrice() {
@@ -4177,7 +4193,9 @@ const server = http.createServer(async (req, res) => {
     }));
   }
   else if (urlPath === '/api/market-prices') {
-    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1800)) {
+    if (tvMarketPricesCache.XAU?.isSeedFallback || tvMarketPricesCache.lastUpdated === 0) {
+      await fetchTradingViewAllPrices().catch(() => {});
+    } else if (!inflightMarketPricesPromise && (Date.now() - tvMarketPricesCache.lastUpdated > 1800)) {
       fetchTradingViewAllPrices().catch(() => {});
     }
     const allPrices = tvMarketPricesCache;
@@ -4201,7 +4219,9 @@ const server = http.createServer(async (req, res) => {
     }));
   }
   else if (urlPath === '/api/live-gold-price') {
-    if (!isFetchingMarketPrices && (Date.now() - tvMarketPricesCache.lastUpdated > 1800)) {
+    if (tvMarketPricesCache.XAU?.isSeedFallback || tvMarketPricesCache.lastUpdated === 0) {
+      await fetchTradingViewAllPrices().catch(() => {});
+    } else if (!inflightMarketPricesPromise && (Date.now() - tvMarketPricesCache.lastUpdated > 1800)) {
       fetchTradingViewAllPrices().catch(() => {});
     }
     const tvData = tvMarketPricesCache.XAU || tvGoldDataCache;
@@ -5252,9 +5272,26 @@ function formatServerSignalTime(d = new Date()) {
 let serverActiveTrades = { xau: null, btc: null, xag: null };
 let latestMarketStates = { xau: null, btc: null, xag: null };
 let serverPriceHistory = { xau: [], btc: [], xag: [] };
+let spikeRejectCounts = { xau: 0, btc: 0, xag: 0 };
 let lastSignalTimes = { xau: 0, btc: 0, xag: 0 };
 
 function startServerSignalEngine() {
+  // Dọn lệnh V8-02346 nếu bị dính giá seed 3636.50 ở lần boot trước khi vá fallback
+  if (Array.isArray(signalsDB) && signalsDB.length > 0) {
+    const beforeLen = signalsDB.length;
+    const filteredSignals = signalsDB.filter(s => !(s && s.id === 'V8-02346' && Number(s.entryPrice || s.price) === 3636.5));
+    if (filteredSignals.length !== beforeLen) {
+      signalsDB.splice(0, signalsDB.length, ...filteredSignals);
+      saveJSON(SIGNALS_DB_FILE, signalsDB);
+      if (Array.isArray(serverSignalsDB)) {
+        const filteredSrv = serverSignalsDB.filter(s => !(s && s.id === 'V8-02346' && Number(s.entryPrice || s.price) === 3636.5));
+        serverSignalsDB.splice(0, serverSignalsDB.length, ...filteredSrv);
+        saveJSON(SERVER_SIGNALS_FILE, serverSignalsDB);
+      }
+      console.log('🧹 [BootClean] Đã gỡ bỏ lệnh V8-02346 bị dính giá seed 3636.50.');
+    }
+  }
+
   // Khôi phục các lệnh đang chạy và thời điểm tín hiệu gần nhất từ signalsDB (tránh bị khóa cooldown oan khi server restart)
   if (signalsDB && signalsDB.length > 0) {
     let cleanedStaleOnBoot = false;
@@ -5344,6 +5381,7 @@ function startServerSignalEngine() {
         if (!cfg.isMarketOpen) continue;
         const pObj = allPrices[cfg.symKey];
         if (!pObj || !pObj.price || isNaN(pObj.price)) continue;
+        if (pObj.isSeedFallback || !pObj.lastUpdated) continue;
 
         // 🛡️ Stale-Price Guard: Tuyệt đối không dùng giá bị treo quá 60 giây để phát tín hiệu hoặc quét SL/TP
         const priceAgeMs = now - (pObj.lastUpdated || 0);
@@ -5361,13 +5399,21 @@ function startServerSignalEngine() {
         if (cfg.key === 'btc' && (price < 30000 || price > 150000)) continue;
         if (cfg.key === 'xag' && (price < 25 || price > 75)) continue;
 
-        // Anti-Price-Spike Circuit Breaker: Ngăn chặn tuyệt đối các tick giá nhảy bất thường (glitch/cache cũ) gây kích hoạt SL oan
+        // Anti-Price-Spike Circuit Breaker (tự phục hồi sau 4 tick liên tiếp xác nhận mặt bằng giá mới)
         if (serverPriceHistory[cfg.key] && serverPriceHistory[cfg.key].length > 0) {
           const lastValidP = serverPriceHistory[cfg.key][serverPriceHistory[cfg.key].length - 1].price;
           const maxAllowedJump = (cfg.key === 'xau') ? 20.0 : ((cfg.key === 'btc') ? 1500.0 : 1.5);
           if (Math.abs(price - lastValidP) > maxAllowedJump) {
-            console.warn(`[AntiSpike] Đã chặn tick giá nhảy bất thường cho ${cfg.key}: ${price} (giá hợp lệ trước đó: ${lastValidP})`);
-            continue;
+            spikeRejectCounts[cfg.key] = (spikeRejectCounts[cfg.key] || 0) + 1;
+            if (spikeRejectCounts[cfg.key] < 4) {
+              console.warn(`[AntiSpike] Đã chặn tick giá nhảy bất thường cho ${cfg.key}: ${price} (giá hợp lệ trước đó: ${lastValidP})`);
+              continue;
+            }
+            console.log(`🔄 [AntiSpike] Tự đồng bộ lại mặt bằng giá mới cho ${cfg.key}: ${lastValidP} -> ${price}`);
+            serverPriceHistory[cfg.key] = [];
+            spikeRejectCounts[cfg.key] = 0;
+          } else {
+            spikeRejectCounts[cfg.key] = 0;
           }
         }
 
@@ -6239,7 +6285,8 @@ if (process.env.GOLD_WAVE_TEST_MODE === '1') {
     getGistSyncPublicStatus,
     scheduleGistSyncForPath,
     getSyncTargets,
-    dirtySyncFiles
+    dirtySyncFiles,
+    tvMarketPricesCache
   };
 } else {
   setTimeout(tickLivePriceBroadcaster, 400);
