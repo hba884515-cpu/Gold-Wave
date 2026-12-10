@@ -306,21 +306,21 @@
       };
     }
 
-    // XAU (Vàng Spot)
+    // XAU (Vàng Spot - cân đối SL theo biến động giá ~3700+ nhưng giữ TP1 gọn ~7.2-8.8 giá để tối ưu tỷ lệ Win & kéo SL Dương)
     if (isScalp) {
       return {
         key: 'xau',
         decimals: 2,
-        defaultAtr: 7.5,
+        defaultAtr: 8.5,
         minD: 0.30,
         minBoxWidth: 7.5,
-        minSl: isAsianSession ? 4.5 : 5.0,
-        maxSl: isAsianSession ? 6.5 : 7.0,
-        defaultSl: isAsianSession ? 5.2 : 5.8,
+        minSl: isAsianSession ? 5.0 : 5.5,
+        maxSl: isAsianSession ? 7.5 : 8.5,
+        defaultSl: isAsianSession ? 6.0 : 6.8,
         minTp1: isAsianSession ? 6.5 : 7.0,
-        maxTp1: isAsianSession ? 7.5 : 8.0,
-        minTp2: isAsianSession ? 13.0 : 14.0,
-        minTp3: isAsianSession ? 20.0 : 22.0,
+        maxTp1: isAsianSession ? 7.8 : 8.5,
+        minTp2: isAsianSession ? 13.5 : 15.0,
+        minTp3: isAsianSession ? 20.5 : 23.0,
         maxStretchAtr: isAsianSession ? 1.45 : 1.60,
         session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
         waveType: 'SCALP'
@@ -329,16 +329,16 @@
     return {
       key: 'xau',
       decimals: 2,
-      defaultAtr: 7.5,
+      defaultAtr: 9.0,
       minD: 0.36,
       minBoxWidth: 13.0,
-      minSl: isAsianSession ? 5.0 : 5.5,
-      maxSl: isAsianSession ? 7.0 : 7.5,
-      defaultSl: isAsianSession ? 6.0 : 6.5,
-      minTp1: isAsianSession ? 7.0 : 7.2,
-      maxTp1: isAsianSession ? 7.8 : 8.5,
-      minTp2: isAsianSession ? 14.0 : 15.0,
-      minTp3: isAsianSession ? 22.0 : 24.0,
+      minSl: isAsianSession ? 5.5 : 6.5,
+      maxSl: isAsianSession ? 8.5 : 9.5,
+      defaultSl: isAsianSession ? 6.8 : 7.8,
+      minTp1: isAsianSession ? 7.0 : 7.5,
+      maxTp1: isAsianSession ? 8.2 : 8.8,
+      minTp2: isAsianSession ? 14.5 : 16.0,
+      minTp3: isAsianSession ? 22.0 : 25.0,
       maxStretchAtr: isAsianSession ? 1.45 : 1.60,
       session: isAsianSession ? 'ASIAN' : 'LONDON_NY',
       waveType: 'TREND'
@@ -815,13 +815,6 @@
       ? (best.mtf && best.mtf.tfs && best.mtf.tfs.m5 && best.mtf.tfs.m5.dir === 'BEAR')
       : (best.mtf && best.mtf.tfs && best.mtf.tfs.m5 && best.mtf.tfs.m5.dir === 'BULL');
 
-    // Chặn vào SÓNG LỚN (TREND) hoặc phiên Á khi khung H1 vẫn có EMA20/50 nằm ngược hướng (WEAK_BULL / WEAK_BEAR)
-    const h1EmaNotAligned = Boolean(
-      best.mtf &&
-      (best.mtf.h1WeakOpposing || best.mtf.h1Opposing) &&
-      (assetCfg.waveType === 'TREND' || isAsianSession)
-    );
-
     const rsiFilterOK = dirIsBuy ? !isRsiOverbought : !isRsiOversold;
 
     // Hợp lưu Supertrend (ATR 10, 3.0) cùng EMA20/50:
@@ -838,6 +831,15 @@
       if (finalScore >= 90) signalQualityState = 'STRONG SETUP';
       else if (finalScore >= 75) signalQualityState = 'CONFIRMED';
     }
+
+    // Chặn tuyệt đối nếu H1 ngược hẳn (h1Opposing). Với H1 chuyển pha (h1WeakOpposing = giá đã phá qua H1 EMA50, chỉ chờ EMA20 cắt theo),
+    // chỉ khóa trong phiên Á hoặc khi điểm chưa đạt chuẩn cao (>= 85) để không bỏ lỡ đầu sóng Âu/Mỹ khi M30+M15+M5 đã đồng pha.
+    const h1EmaNotAligned = Boolean(
+      best.mtf && (
+        best.mtf.h1Opposing ||
+        (best.mtf.h1WeakOpposing && (isAsianSession || finalScore < 85))
+      )
+    );
 
     const minEmitScore = isAsianSession
       ? (assetCfg.waveType === 'SCALP' ? 90 : 88)
@@ -868,20 +870,26 @@
       tp2Price = +(livePrice + sign * Math.max(assetCfg.minTp2, boxTp1 * 1.9)).toFixed(dec);
       tp3Price = +(livePrice + sign * Math.max(assetCfg.minTp3, boxTp1 * 2.8)).toFixed(dec);
     } else {
-      const ema50Edge = ema50 - sign * atr * 0.25;
-      const localEdge = recentPullbackEdge !== null ? recentPullbackEdge : ema50Edge;
+      const ema20Edge = ema20;
+      const ema50Edge = ema50;
+      const useDeepEma50Sl = pullbackType === 'DEEP_EMA50_HEALTHY' || (Math.abs(ema50Edge - livePrice) <= assetCfg.maxSl * 1.15);
+      const dynamicEmaGuard = useDeepEma50Sl ? ema50Edge : ema20Edge;
+      const localEdge = recentPullbackEdge !== null ? recentPullbackEdge : dynamicEmaGuard;
       const structAnchor = dirIsBuy
         ? (structure.lastSwingLow || localEdge)
         : (structure.lastSwingHigh || localEdge);
       const tightStruct = dirIsBuy ? Math.max(structAnchor, localEdge) : Math.min(structAnchor, localEdge);
-      const slRef = dirIsBuy ? Math.min(tightStruct, ema50Edge) : Math.max(tightStruct, ema50Edge);
+      const structDistOnly = dirIsBuy ? (livePrice - tightStruct) : (tightStruct - livePrice);
+      const slRef = (structDistOnly >= effectiveMinSl * 0.70)
+        ? tightStruct
+        : (dirIsBuy ? Math.min(tightStruct, dynamicEmaGuard) : Math.max(tightStruct, dynamicEmaGuard));
       rawSlDist = (dirIsBuy ? (livePrice - slRef) : (slRef - livePrice)) + atr * 0.20;
       ema50AnchorDist = Math.abs(livePrice - ema20);
       const clampedSlDist = Math.min(assetCfg.maxSl, Math.max(effectiveMinSl, rawSlDist));
       slPrice = +(livePrice - sign * clampedSlDist).toFixed(dec);
       invalidationPrice = +(structAnchor).toFixed(dec);
 
-      // Cân đối R:R (>= 1:1.25) & tối ưu tỷ lệ Win TP1 (~7.2-8.5 giá Vàng): TP1 ~1.25x SL, TP2 ~2.0x TP1, TP3 ~3.0x TP1
+      // Cân đối R:R (>= 1:1.25) & tối ưu tỷ lệ Win TP1 (~7.5-9.5 giá Vàng): TP1 ~1.25x SL, TP2 ~2.0x TP1, TP3 ~3.0x TP1
       const tp1Dist = Math.min(assetCfg.maxTp1 || assetCfg.minTp1 * 1.25, Math.max(assetCfg.minTp1, clampedSlDist * 1.25));
       const tp2Dist = Math.max(assetCfg.minTp2, tp1Dist * 1.95);
       const tp3Dist = Math.max(assetCfg.minTp3, tp1Dist * 2.95);
@@ -890,9 +898,10 @@
       tp3Price = +(livePrice + sign * tp3Dist).toFixed(dec);
     }
 
-    // Chặn tuyệt đối nếu khoảng SL cấu trúc thực tế vượt xa trần SL an toàn (>1.25x maxSl -> cắt cụt SL sẽ bị râu quét!)
+    // Chặn tuyệt đối nếu khoảng SL cấu trúc thực tế vượt xa trần SL an toàn (> max(1.35x maxSl, 1.25x ATR) -> cắt cụt SL sẽ bị râu quét!)
     // hoặc giá bỏ quá xa ngay cả EMA20 (> 1.45x maxSl) và vượt maxStretchAtr
-    const slStructTooWide = !rangeReversal && (rawSlDist > assetCfg.maxSl * 1.25);
+    const slStructCeil = Math.max(assetCfg.maxSl * 1.35, atr * 1.25);
+    const slStructTooWide = !rangeReversal && (rawSlDist > slStructCeil);
     const slTooWide = slStructTooWide || ((ema50AnchorDist > assetCfg.maxSl * 1.45) && (stretchATR > 1.15));
 
     // Chống đu đỉnh/đáy tại điểm vào: nếu không phải nến phá hộp Sideway, giá phải bám gần EMA20 (<= 1.05x ATR Á / 1.15x Âu-Mỹ)
